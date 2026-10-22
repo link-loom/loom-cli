@@ -5,7 +5,7 @@ import path from 'node:path';
 import { GENERATOR_STATUS, readGeneratorSchema } from '@link-loom/devkit';
 
 import { getCollection } from '../registry/collections.js';
-import { CREATE_TARGETS, generatorFor } from '../registry/project-types.js';
+import { CREATE_TARGETS, generatorFor, targetInstalls } from '../registry/project-types.js';
 import { PROJECT_COLLECTIONS } from '../commands/project.js';
 
 const FLAG = (description) => ({ type: 'boolean', description });
@@ -77,23 +77,33 @@ export const listTools = (cwd) => {
     const creates = Object.keys(CREATE_TARGETS)
       .map((target) => ({ target, generator: generatorFor(target) }))
       .filter(({ generator }) => generator?.status === GENERATOR_STATUS.available)
-      .map(({ target, generator }) => ({
-        name: `create_${target}`,
-        description: generator.description,
-        inputSchema: withFlags(readGeneratorSchema(generator), {
-          dryRun: FLAG('Answer the plan and write nothing'),
-          install: FLAG(
-            'Run npm install after creating (default true). It takes one to three minutes; with a progressToken the call reports it as notifications/progress. false answers in seconds: then run `npm install` in the project folder in the background and keep working',
-          ),
-        }),
-        argv: (input) => [
-          'create',
-          target,
-          ...(input.dryRun ? ['--dry-run'] : []),
-          ...(input.install === false ? ['--no-install'] : []),
-        ],
-        flags: ['dryRun', 'install'],
-      }));
+      .map(({ target, generator }) => {
+        // An App Engine app installs nothing; it can replace an app that exists instead.
+        const installs = targetInstalls(target);
+        const ownFlags = installs
+          ? {
+              install: FLAG(
+                'Run npm install after creating (default true). It takes one to three minutes; with a progressToken the call reports it as notifications/progress. false answers in seconds: then run `npm install` in the project folder in the background and keep working',
+              ),
+            }
+          : { force: FLAG('Replace the app if it already exists') };
+        return {
+          name: `create_${target}`,
+          description: generator.description,
+          inputSchema: withFlags(readGeneratorSchema(generator), {
+            dryRun: FLAG('Answer the plan and write nothing'),
+            ...ownFlags,
+          }),
+          argv: (input) => [
+            'create',
+            target,
+            ...(input.dryRun ? ['--dry-run'] : []),
+            ...(input.install === false ? ['--no-install'] : []),
+            ...(input.force ? ['--force'] : []),
+          ],
+          flags: ['dryRun', ...Object.keys(ownFlags)],
+        };
+      });
     return [...BASE_TOOLS, ...creates];
   }
 

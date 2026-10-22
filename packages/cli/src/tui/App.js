@@ -17,7 +17,7 @@ import { Finished } from './screens/Finished.js';
 import { Answer } from './screens/Answer.js';
 import { CREATE_STEPS, createSchema, runCreate } from '../commands/create.js';
 import { projectSchema, runProjectGenerator } from '../commands/project.js';
-import { PROJECT_TYPES } from '../registry/project-types.js';
+import { PROJECT_TYPES, targetInstalls } from '../registry/project-types.js';
 
 const SCREENS = Object.freeze({
   home: 'home',
@@ -59,7 +59,9 @@ const createOperation = (projectType) => ({
       onProgress,
     }),
   stepIds: (global) =>
-    global.install === false ? [CREATE_STEPS.render, CREATE_STEPS.write] : Object.values(CREATE_STEPS),
+    global.install === false || !targetInstalls(projectType.target)
+      ? [CREATE_STEPS.render, CREATE_STEPS.write]
+      : Object.values(CREATE_STEPS),
 });
 
 // The person confirmed the plan in Review, which is what --yes stands for.

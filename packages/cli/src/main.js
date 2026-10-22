@@ -6,7 +6,7 @@ import { MODES, resolveMode } from './cli/mode.js';
 import { createErrorResult, createResult, writeResult } from './cli/output.js';
 import { parseArgv, splitFlags } from './cli/parse.js';
 import { createSchema, runCreate } from './commands/create.js';
-import { CREATE_TARGETS } from './registry/project-types.js';
+import { CREATE_TARGETS, targetInstalls } from './registry/project-types.js';
 import { describeCli, describeProject, renderDescribe, renderProject } from './commands/describe.js';
 import { HELP_TEXT, renderSchemaHelp } from './commands/help.js';
 import { resolveInput } from './commands/input.js';
@@ -92,13 +92,16 @@ const dispatch = async ({ command, args, input, global, cwd, env, json, stderr }
   if (command === 'create') {
     const target = createTarget(args, input);
     const legacy = !args[0] && target === 'service';
-    const reporter = progressOf({ command: `create ${target}`, kind: 'create', global, json, stderr });
+    // A target that installs nothing (an App Engine app) reports only rendering and writing.
+    const reported = targetInstalls(target) ? global : { ...global, install: false };
+    const reporter = progressOf({ command: `create ${target}`, kind: 'create', global: reported, json, stderr });
     const result = await runCreate({
       target,
       input,
       global,
       cwd,
       env,
+      positionals: args.slice(1),
       onStep: reporter?.onStep,
       onProgress: reporter?.onProgress,
     });

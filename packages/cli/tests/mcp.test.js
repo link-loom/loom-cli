@@ -22,9 +22,13 @@ describe('link-loom mcp', () => {
     await client.close();
 
     expect(tools.map((tool) => tool.name)).toEqual(
-      expect.arrayContaining(['describe', 'schema', 'check', 'create_webapp']),
+      expect.arrayContaining(['describe', 'schema', 'check', 'create_webapp', 'create_app']),
     );
     expect(tools.find((tool) => tool.name === 'create_webapp').inputSchema.properties).toHaveProperty('variant');
+    const createApp = tools.find((tool) => tool.name === 'create_app').inputSchema;
+    expect(createApp.required).toEqual(['slug', 'description', 'descriptionEs']);
+    expect(createApp.properties).toHaveProperty('force');
+    expect(createApp.properties).not.toHaveProperty('install');
   }, 30000);
 
   it('offers the add tools of a project and runs them through the same dispatcher', async () => {

@@ -9,6 +9,7 @@
     "packages/node-generators",
     "packages/react-generators",
     "packages/astro-generators",
+    "packages/app-engine-generators",
     "packages/migrate",
     "packages/cli"
   ],

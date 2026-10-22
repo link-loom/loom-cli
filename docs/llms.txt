@@ -4,6 +4,7 @@
 
 - [README](../README.md): status, agent contract, exit codes, progress, MCP, packages
 - [Collection contract](collections.md): collection.json, generator factory, JSON Schema, templates
+- `npx @link-loom/cli create app <slug> --description "…" --description-es "…" --json`: a StoneOS app of App Engine (and its LLC namespace), from the manifest, inside the BSH workspace
 - `npx @link-loom/cli describe --json`: the live machine contract
 - `npx @link-loom/cli schema <type> --json`: the input schema of a generator
 - `npx @link-loom/cli describe --project --json`: inside a project, what it holds and what can be added

@@ -1,0 +1,11 @@
+{
+  "name": "@link-loom/app-engine-generators",
+  "generators": {
+    "app": {
+      "factory": "./src/generators/app/index.js",
+      "schema": "./src/generators/app/schema.json",
+      "description": "A StoneOS app of App Engine and, with a backend, its namespace in the LLC backend, registered in both",
+      "status": "available"
+    }
+  }
+}

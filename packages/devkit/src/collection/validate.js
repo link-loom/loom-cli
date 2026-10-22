@@ -17,6 +17,8 @@ ajv.addKeyword({ keyword: 'x-when', schemaType: 'object' });
 ajv.addKeyword({ keyword: 'x-enum-labels', schemaType: 'object' });
 // A list whose items are free text (a sentence, "Question|Answer"): commas belong to the item, never split it.
 ajv.addKeyword({ keyword: 'x-split', schemaType: 'boolean' });
+// The position of a field given as a bare word after the command (`create app <slug>`).
+ajv.addKeyword({ keyword: 'x-positional', schemaType: 'number' });
 
 // A long-lived process (the TUI previews and then applies) validates the same schema more than once, and Ajv
 // refuses to compile a second schema with an `$id` it already knows.

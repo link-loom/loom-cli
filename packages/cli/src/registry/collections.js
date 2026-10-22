@@ -9,6 +9,7 @@ export const COLLECTION_PACKAGES = Object.freeze([
   '@link-loom/astro-generators',
   '@link-loom/react-generators',
   '@link-loom/node-generators',
+  '@link-loom/app-engine-generators',
 ]);
 
 const loaded = new Map();

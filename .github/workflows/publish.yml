@@ -27,6 +27,6 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           TAG=latest
           case "$VERSION" in *-*) TAG=next ;; esac
-          for workspace in devkit node-generators react-generators astro-generators migrate cli; do
+          for workspace in devkit node-generators react-generators astro-generators app-engine-generators migrate cli; do
             npm publish --workspace "packages/$workspace" --access public --provenance --tag "$TAG"
           done

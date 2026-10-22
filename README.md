@@ -16,7 +16,7 @@ npx @link-loom/cli
 | Microservice            | `create service --shape microservice`                                    | available |
 | Webapp (client / admin) | `create webapp --variant client\|admin`, then `add entity` for each CRUD | available |
 | Landing page (Astro)    | `create landing`, then `add page`, `add section`, `add blog-post`        | available |
-| StoneOS app             | —                                                                        | planned   |
+| StoneOS app             | `create app <slug>`, inside the BSH workspace (App Engine + LLC backend) | available |
 
 ## For agents
 
@@ -31,7 +31,12 @@ npx @link-loom/cli create webapp --name "Acme Workspace" --variant client --json
 npx @link-loom/cli add entity --domain inventory --entity product --fields name:text:required,price:number --json
 npx @link-loom/cli create landing --name Acme --description "The operations center for your business." --json
 npx @link-loom/cli add section --page home --kind faq --items-en "Is it free?|Yes, for small teams." --yes --json
+npx @link-loom/cli create app stoneos-payables --description "Pay suppliers on time." --description-es "Paga a tiempo a tus proveedores." --json
 ```
+
+`create app` makes a StoneOS app of App Engine and, when it has a backend, its namespace in the LLC backend, and
+registers both under the lock the StoneOS tools share. It reads the app from `stoneos/docs/progress/manifest.json`, asks
+for the store copy in English and Spanish, and only runs inside the BSH workspace (`--workspace <root>` from outside).
 
 Inside a project (the folder with `loom.json`), `add`, `brand`, `services` and `images` act on it. A command that would
 change existing files answers `E_CONFIRMATION_REQUIRED` with the plan until it gets `--yes`.
@@ -151,14 +156,15 @@ the terminal language (English or Spanish) and stays static with `--no-animation
 
 ## Packages
 
-| Package                                                    | Role                                                                                   |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [`@link-loom/cli`](packages/cli)                           | The runner: TUI, agent mode, commands                                                  |
-| [`@link-loom/devkit`](packages/devkit)                     | The engine: virtual tree, plans, atomic apply, templates, structural edits, validation |
-| [`@link-loom/node-generators`](packages/node-generators)   | Backend generators                                                                     |
-| [`@link-loom/react-generators`](packages/react-generators) | React generators and the `loom-react` agent skill                                      |
-| [`@link-loom/astro-generators`](packages/astro-generators) | Landing page generators                                                                |
-| [`@link-loom/migrate`](packages/migrate)                   | Temporary: moves existing webapps onto the standard (`link-loom migrate`)              |
+| Package                                                              | Role                                                                                   |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [`@link-loom/cli`](packages/cli)                                     | The runner: TUI, agent mode, commands                                                  |
+| [`@link-loom/devkit`](packages/devkit)                               | The engine: virtual tree, plans, atomic apply, templates, structural edits, validation |
+| [`@link-loom/node-generators`](packages/node-generators)             | Backend generators                                                                     |
+| [`@link-loom/react-generators`](packages/react-generators)           | React generators and the `loom-react` agent skill                                      |
+| [`@link-loom/astro-generators`](packages/astro-generators)           | Landing page generators                                                                |
+| [`@link-loom/app-engine-generators`](packages/app-engine-generators) | StoneOS apps of App Engine and their LLC namespaces                                    |
+| [`@link-loom/migrate`](packages/migrate)                             | Temporary: moves existing webapps onto the standard (`link-loom migrate`)              |
 
 Generators follow the collection contract in [docs/collections.md](docs/collections.md).
 

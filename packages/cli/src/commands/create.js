@@ -88,6 +88,18 @@ export const coerceLists = (schema, input) =>
     }),
   );
 
+// `create app stoneos-payables`: words after the type fill the fields the schema marks `x-positional` (0, 1, …).
+const withPositionals = (schema, input = {}, positionals = []) =>
+  Object.entries(schema.properties || {}).reduce(
+    (filled, [name, property]) =>
+      Number.isInteger(property['x-positional']) &&
+      positionals[property['x-positional']] !== undefined &&
+      filled[name] === undefined
+        ? { ...filled, [name]: positionals[property['x-positional']] }
+        : filled,
+    input || {},
+  );
+
 // Created without installing: the project needs `npm install` before anything after `cd` runs.
 const withInstall = (next = []) => {
   if (next.includes('npm install')) return next;
@@ -107,19 +119,24 @@ export const runCreate = async ({
   global = {},
   cwd,
   env = process.env,
+  positionals = [],
   onStep = () => {},
   onProgress,
 }) => {
   const generator = assertTarget(target);
   const schema = readGeneratorSchema(generator);
-  const listed = coerceLists(schema, input);
+  const listed = coerceLists(schema, withPositionals(schema, input, positionals));
   const options = validateOptions(schema, global.fromEnv ? fillFromEnv(schema, listed, env) : listed);
-  const tree = new VirtualTree({ root: cwd });
   const generate = await importGenerator(generator);
+  // A generator that writes outside the working folder (an App Engine app spans two repositories) names its root.
+  const tree = new VirtualTree({ root: generate.treeRoot ? generate.treeRoot(options, { cwd, env }) : cwd });
 
   onStep(CREATE_STEPS.render);
   const outcome = await generate(tree, options, {
     templateDir: global.template ? path.resolve(cwd, global.template) : undefined,
+    cwd,
+    env,
+    force: Boolean(global.force),
   });
   const plan = tree.plan();
   const command = `create ${target}`;
@@ -140,7 +157,9 @@ export const runCreate = async ({
   // The folder the project lands in travels with the steps, so a run stopped halfway can say what to do with it.
   const folder = outcome.installIn ?? null;
   onStep(CREATE_STEPS.write, { folder });
-  applyTree(tree);
+  // A generator that shares files with other writers (the registries of App Engine) wraps the write, e.g. in a lock.
+  await (outcome.commit ? outcome.commit(() => applyTree(tree)) : applyTree(tree));
+  result.plan = tree.plan();
 
   if (hasDependencies && global.install !== false) {
     onStep(CREATE_STEPS.install, { folder });

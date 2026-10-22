@@ -7,7 +7,12 @@ export const CREATE_TARGETS = Object.freeze({
   landing: { collection: '@link-loom/astro-generators', generator: 'landing' },
   webapp: { collection: '@link-loom/react-generators', generator: 'webapp' },
   service: { collection: '@link-loom/node-generators', generator: 'service' },
+  // An App Engine app lands in repositories that already have their dependencies: it installs nothing.
+  app: { collection: '@link-loom/app-engine-generators', generator: 'app', installs: false },
 });
+
+/** Whether `create <target>` installs dependencies after writing the project. */
+export const targetInstalls = (target) => CREATE_TARGETS[target]?.installs !== false;
 
 /** The answers to "What do you want to create?", in the order the TUI shows them. */
 export const PROJECT_TYPES = Object.freeze([
@@ -54,7 +59,7 @@ export const PROJECT_TYPES = Object.freeze([
   },
   {
     id: 'stoneos-app',
-    target: null,
+    target: 'app',
     defaults: {},
     label: { en: 'StoneOS app', es: 'App de StoneOS' },
     summary: { en: 'An App Engine app', es: 'Una app de App Engine' },

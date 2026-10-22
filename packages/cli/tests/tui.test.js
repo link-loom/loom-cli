@@ -21,6 +21,7 @@ import { STEP_STATES, Steps, progressBar } from '../src/tui/components/Steps.js'
 import { leftoverCommands } from '../src/tui/screens/Finished.js';
 import { createSchema } from '../src/commands/create.js';
 import { SERVICE_TEMPLATE, makeTempDir, waitFor } from './helpers.js';
+import { createWorkspace } from '../../app-engine-generators/tests/helpers.js';
 
 const ENTER = '\r';
 const ARROW_DOWN = '\u001B[B';
@@ -174,14 +175,15 @@ describe('welcome', () => {
 });
 
 describe('home', () => {
-  it('asks what to create and marks what is not available yet', () => {
+  it('asks what to create, StoneOS apps included', () => {
     const { lastFrame } = render(
       html`<${Home} strings=${getStrings('es')} locale="es" animate=${false} onPick=${() => {}} onExit=${() => {}} />`,
     );
 
     expect(lastFrame()).toContain('¿Qué quieres crear?');
     expect(lastFrame()).toContain('Backend monolito');
-    expect(lastFrame()).toContain('próximamente');
+    expect(lastFrame()).toContain('App de StoneOS');
+    expect(lastFrame()).not.toContain('próximamente');
     expect(lastFrame()).toContain('Soy Loomi. ¡Tejamos algo juntos!');
   });
 
@@ -215,7 +217,7 @@ describe('home', () => {
     expect(picked).toEqual(['landing']);
   });
 
-  it('does not let a planned project type be chosen', async () => {
+  it('lets the last project type, a StoneOS app, be chosen', async () => {
     const picked = [];
     const { stdin } = render(
       html`<${Home}
@@ -234,7 +236,7 @@ describe('home', () => {
     stdin.write(ENTER);
     await tick();
 
-    expect(picked).toEqual([]);
+    expect(picked).toEqual(['stoneos-app']);
   });
 });
 
@@ -350,6 +352,43 @@ describe('app flow', () => {
       expect(lastCard(frames)).toContain('link-loom create service');
       expect(lastCard(frames)).not.toContain('press any key');
       expect(fs.existsSync(path.join(cwd, 'demo/package.json'))).toBe(true);
+    },
+    FLOW_TIMEOUT_MS,
+  );
+
+  it(
+    'creates a typed StoneOS app without an install step',
+    async () => {
+      const workspace = createWorkspace('tui-app');
+      const saved = { ...process.env };
+      Object.assign(process.env, workspace.env);
+      try {
+        const exits = [];
+        const { frames } = render(
+          html`<${App}
+            cwd=${workspace.rootDir}
+            global=${{}}
+            locale="en"
+            animate=${false}
+            target="app"
+            prefill=${{ slug: 'stoneos-billing', description: 'Invoices.', descriptionEs: 'Facturas.' }}
+            autoRun=${true}
+            onExit=${(code) => exits.push(code)}
+          />`,
+        );
+
+        await waitFor(() => exits.length > 0);
+        expect(exits).toEqual([0]);
+        expect(lastCard(frames)).toContain('All set!');
+        expect(lastCard(frames)).toContain('link-loom create app');
+        expect(frames.some((frame) => frame.includes('Installing dependencies'))).toBe(false);
+        expect(
+          fs.existsSync(path.join(workspace.appEngineRoot, 'src/official-apps/finance/stoneos-billing/definition.js')),
+        ).toBe(true);
+      } finally {
+        process.env = saved;
+        workspace.cleanup();
+      }
     },
     FLOW_TIMEOUT_MS,
   );

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "link-loom/app-engine-generators/app",
+  "title": "StoneOS app",
+  "description": "Creates a StoneOS app of App Engine from the stoneos-business-app scaffold and, when it has a backend, its namespace in the LLC backend from the app-namespace scaffold, and registers both. Reads the app (name, suite, category, backend, price) from stoneos/docs/progress/manifest.json; what you pass overrides it. Runs inside the BSH workspace.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "description": "The app's slug, as in the manifest (e.g. stoneos-payables); also link-loom create app <slug>",
+      "x-positional": 0,
+      "x-prompt": { "en": "App slug (as in the manifest)", "es": "Slug de la app (como en el manifiesto)" },
+      "x-order": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Store copy in English: one or two sentences about what the app does for the owner",
+      "x-prompt": { "en": "What the app does (English)", "es": "Qué hace la app (inglés)" },
+      "x-order": 2
+    },
+    "descriptionEs": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The same store copy written in neutral Spanish (tú, never a literal translation)",
+      "x-prompt": { "en": "What the app does (Spanish)", "es": "Qué hace la app (español)" },
+      "x-order": 3
+    },
+    "name": {
+      "type": "string",
+      "description": "English name; required for a slug that is not in the manifest"
+    },
+    "nameEs": {
+      "type": "string",
+      "description": "Spanish name"
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "description": "Suite slug; required for a slug that is not in the manifest"
+    },
+    "suiteName": {
+      "type": "string",
+      "description": "Suite name in English (defaults to the manifest's)"
+    },
+    "price": {
+      "type": "string",
+      "description": "The catalog price as the suite catalog words it (e.g. \"Incluida\", \"Plan superior\")"
+    },
+    "storeCategory": {
+      "type": "string",
+      "description": "App Store category, one of the platform's closed catalog (defaults to the suite's)"
+    },
+    "backend": {
+      "type": "boolean",
+      "description": "Whether the app has its namespace in the LLC backend (defaults to the manifest's; false uses the App Data Store)"
+    },
+    "workspace": {
+      "type": "string",
+      "description": "The BSH workspace root, when not run from inside it"
+    }
+  },
+  "required": ["slug", "description", "descriptionEs"],
+  "examples": [
+    {
+      "slug": "stoneos-payables",
+      "description": "Pay suppliers on time and see what you owe this week.",
+      "descriptionEs": "Paga a tus proveedores a tiempo y mira lo que debes esta semana."
+    }
+  ]
+}

@@ -16,7 +16,15 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STACK = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages/react-generators/src/stack.json'), 'utf8'));
-const MONOREPO_PACKAGES = ['devkit', 'node-generators', 'astro-generators', 'react-generators', 'migrate', 'cli'];
+const MONOREPO_PACKAGES = [
+  'devkit',
+  'node-generators',
+  'astro-generators',
+  'react-generators',
+  'app-engine-generators',
+  'migrate',
+  'cli',
+];
 
 const argValue = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);

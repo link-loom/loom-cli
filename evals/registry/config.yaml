@@ -15,6 +15,7 @@ packages:
   '@link-loom/react-generators': { access: $all, publish: $authenticated }
   '@link-loom/node-generators': { access: $all, publish: $authenticated }
   '@link-loom/astro-generators': { access: $all, publish: $authenticated }
+  '@link-loom/app-engine-generators': { access: $all, publish: $authenticated }
   '@link-loom/migrate': { access: $all, publish: $authenticated }
   '@link-loom/react-shell': { access: $all, publish: $authenticated }
   '@link-loom/react-sdk': { access: $all, publish: $authenticated }

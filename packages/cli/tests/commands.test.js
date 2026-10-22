@@ -51,7 +51,7 @@ describe('describe', () => {
       ['webapp-admin', 'create webapp', 'available'],
       ['service-monolith', 'create service', 'available'],
       ['service-microservice', 'create service', 'available'],
-      ['stoneos-app', null, 'planned'],
+      ['stoneos-app', 'create app', 'available'],
     ]);
   });
 
@@ -79,7 +79,7 @@ describe('describe', () => {
     const outcome = await runCli(['describe']);
 
     expect(outcome.stdout).toContain('Backend monolith');
-    expect(outcome.stdout).toContain('(planned)');
+    expect(outcome.stdout).toMatch(/StoneOS app\s+create app/);
   });
 });
 
@@ -205,7 +205,10 @@ describe('create errors', () => {
     const outcome = await runCli(['create', '--json']);
 
     expect(outcome.code).toBe(2);
-    expect(outcome.json().errors[0]).toMatchObject({ code: 'E_USAGE', allowed: ['landing', 'webapp', 'service'] });
+    expect(outcome.json().errors[0]).toMatchObject({
+      code: 'E_USAGE',
+      allowed: ['landing', 'webapp', 'service', 'app'],
+    });
   });
 
   it('exits with 2 for an unknown command', async () => {

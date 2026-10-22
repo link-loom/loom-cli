@@ -4,7 +4,7 @@ export const HELP_TEXT = `link-loom ${CLI_VERSION}
 
 Usage
   link-loom                         open the interactive home (in a terminal)
-  link-loom create <type> [flags]   landing | webapp | service
+  link-loom create <type> [flags]   landing | webapp | service | app <slug> (a StoneOS app, inside the BSH workspace)
   link-loom add <generator> [flags] entity (a CRUD from the kit), inside a webapp
   link-loom brand <action> [flags]  colors | logo | assets | og, inside a webapp
   link-loom services <action> [id]  list | add | config: backends and API keys (.env.local only)
@@ -23,6 +23,7 @@ Global flags
   --json          one JSON document on stdout; logs on stderr (agent mode)
   --dry-run       return the plan, write nothing
   --yes           confirm changes that modify or delete existing files
+  --force         replace what already exists (create app, skills sync)
   --from-env      read secrets from their environment variables (see the schema's x-env)
   --changed       check only what git sees as changed
   --cwd <dir>     working directory
