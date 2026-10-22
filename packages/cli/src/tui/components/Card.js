@@ -3,10 +3,13 @@ import { Box, Text, useWindowSize } from 'ink';
 import { html } from '../html.js';
 import { COLORS } from '../theme.js';
 import { Loomi } from './Mascot.js';
+import { LOOMI_FRAMES } from './loomi.sprite.js';
 
 const MAX_WIDTH = 96;
 // Below this many columns the right side goes under Loomi instead of beside it.
 const TWO_COLUMNS_FROM = 76;
+// Loomi's side is 45% of the card, never narrower than Loomi with a column of air on each side.
+const LOOMI_SIDE = LOOMI_FRAMES.idle[0].rows[0].length + 2;
 
 /** The top border with the title set in it: ╭─── Link Loom v3 ──────╮ */
 export const titledBorder = (title, width) => {
@@ -66,7 +69,13 @@ export function Card({
         paddingX=${1}
         flexDirection=${twoColumns ? 'row' : 'column'}
       >
-        <${Box} flexDirection="column" alignItems="center" width=${twoColumns && sections.length ? '45%' : '100%'} paddingY=${1}>
+        <${Box}
+          flexDirection="column"
+          alignItems="center"
+          width=${twoColumns && sections.length ? Math.max(LOOMI_SIDE, Math.floor((width - 4) * 0.45)) : '100%'}
+          flexShrink=${0}
+          paddingY=${1}
+        >
           <${Text} bold>${heading}</${Text}>
           <${Box} marginY=${1}><${Loomi} state=${state} animate=${animate} /></${Box}>
           ${caption.map(

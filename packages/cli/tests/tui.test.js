@@ -53,10 +53,35 @@ describe('loomi', () => {
     for (const frames of Object.values(LOOMI_FRAMES)) {
       for (const { rows } of frames) {
         expect(rows).toHaveLength(16);
-        expect(new Set(rows.map((row) => row.length))).toEqual(new Set([26]));
+        expect(new Set(rows.map((row) => row.length))).toEqual(new Set([32]));
         expect(spriteRows(rows)).toHaveLength(8);
       }
     }
+  });
+
+  it('stands on eight separate legs, four a side', () => {
+    const rows = LOOMI_FRAMES.idle[0].rows;
+    const seen = new Set();
+    const legs = [];
+    rows.forEach((row, y) =>
+      [...row].forEach((code, x) => {
+        if (code !== 'L' || seen.has(`${x},${y}`)) return;
+        const pending = [[x, y]];
+        const cells = [];
+        while (pending.length) {
+          const [cx, cy] = pending.pop();
+          if (rows[cy]?.[cx] !== 'L' || seen.has(`${cx},${cy}`)) continue;
+          seen.add(`${cx},${cy}`);
+          cells.push(cx);
+          pending.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+        }
+        legs.push(cells);
+      }),
+    );
+
+    const middle = rows[0].length / 2;
+    expect(legs).toHaveLength(8);
+    expect(legs.filter((cells) => Math.max(...cells) < middle)).toHaveLength(4);
   });
 
   it('keeps the silhouette and the eyes without colour', () => {
