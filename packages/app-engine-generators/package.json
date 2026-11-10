@@ -1,6 +1,6 @@
 {
   "name": "@link-loom/app-engine-generators",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Link Loom generators for App Engine apps (StoneOS business apps and their LLC namespaces)",
   "type": "module",
   "main": "./collection.json",
@@ -13,7 +13,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@link-loom/devkit": "3.0.0"
+    "@link-loom/devkit": "3.0.1"
   },
   "publishConfig": {
     "access": "public"
