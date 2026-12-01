@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/react-generators/copy",
   "title": "Copy",
-  "description": "Adds one text to both dictionaries (src/i18n/en.js and es.js) under a dotted key, so a component reads it as copy.<key>. With --replace it rewrites a text that already exists (a generated one included). Write the Spanish natively, in neutral Spanish with \"tú\".",
+  "description": "Adds one text to every dictionary of the app (src/i18n/<locale>.js, one per loom.json locale) under a dotted key, so a component reads it as copy.<key>. With --replace it rewrites a text that already exists (a generated one included). Write each language natively: neutral Spanish with \"tú\", concise zh-CN.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["key", "en", "es"],
+  "required": ["key", "en"],
   "properties": {
     "key": {
       "type": "string",
@@ -29,10 +29,16 @@
       "description": "The text in Spanish",
       "x-order": 3
     },
+    "zh": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text in Simplified Chinese (zh-CN); required when loom.json locales include zh",
+      "x-order": 3.5
+    },
     "replace": {
       "type": "boolean",
       "default": false,
-      "description": "Rewrite the key when it already exists, in both dictionaries (needs --yes, since it modifies them)"
+      "description": "Rewrite the key when it already exists, in every dictionary (needs --yes, since it modifies them)"
     }
   }
 }

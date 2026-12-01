@@ -27,6 +27,11 @@
     "logoAreaColor": { "type": "string", "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
     "backgroundColor": { "type": "string", "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
     "footerColor": { "type": "string", "pattern": "^transparent$|^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
+    "darkNeutrals": {
+      "type": "string",
+      "enum": ["neutral", "tinted"],
+      "description": "Neutrals of the dark theme: `neutral` greys or `tinted` with the brand's hue (unchanged when omitted)"
+    },
     "logo": {
       "type": "string",
       "description": "Path to the logo for light backgrounds (SVG, or PNG of at least 512 px)"

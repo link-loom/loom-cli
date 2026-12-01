@@ -24,10 +24,58 @@ export const FILES = Object.freeze({
   dictionary: (locale) => `src/i18n/${locale}.js`,
 });
 
-export const LOCALES = Object.freeze(['en', 'es']);
+/** Languages a webapp can ship; `loom.json.locales` picks its own (English always, Spanish by default). */
+export const SUPPORTED_LOCALES = Object.freeze(['en', 'es', 'zh']);
+export const DEFAULT_LOCALES = Object.freeze(['en', 'es']);
+
+/** The languages of a project, from its loom.json. */
+export const projectLocales = (manifest) =>
+  Array.isArray(manifest?.locales) && manifest.locales.length ? manifest.locales : DEFAULT_LOCALES;
+
+/** The languages of the project in `tree`, read from its loom.json. */
+export const treeLocales = (tree) => {
+  const manifest = tree.read(FILES.manifest);
+  return projectLocales(manifest ? JSON.parse(manifest) : null);
+};
+
+const LANGUAGE_NAMES = Object.freeze({ es: 'Spanish', zh: 'Chinese' });
+
+const suffixOf = (locale) => `${locale.charAt(0).toUpperCase()}${locale.slice(1)}`;
+
+/**
+ * One value per language for the option `prefix` (`title` reads `titleEn`, `titleEs`, `titleZh`): a language
+ * without its own value gets the English one.
+ */
+export const localized = (options, prefix) => {
+  const english = options[`${prefix}En`];
+  return Object.fromEntries(
+    SUPPORTED_LOCALES.map((locale) => [
+      locale,
+      locale === 'en' ? english : options[`${prefix}${suffixOf(locale)}`] || english,
+    ]),
+  );
+};
+
+/**
+ * The warnings for the options a run left in English in the project's other languages: `prefixes` are the options
+ * given in English (`['title']` checks `titleEs` and `titleZh`), and `missing(locale)` may add the run's own.
+ */
+export const fallbackWarnings = (locales, options, prefixes, missing = () => []) =>
+  locales
+    .filter((locale) => locale !== 'en')
+    .map((locale) => {
+      const names = [
+        ...prefixes
+          .filter((prefix) => options[`${prefix}En`] && !options[`${prefix}${suffixOf(locale)}`])
+          .map((prefix) => `${prefix}${suffixOf(locale)}`),
+        ...missing(locale, suffixOf(locale)),
+      ];
+      return names.length ? `${LANGUAGE_NAMES[locale]} copy fell back to English for: ${names.join(', ')}` : null;
+    })
+    .filter(Boolean);
 export const ADVANCED_SETTINGS_ID = 'advanced';
 
-/** Icons a generator may register by key, beside the ones the app already has. Outlined only. */
+/** Icons a generator may register by key, beside the ones the app already has. Outlined, save a few apps' own. */
 export const ICON_CATALOG = Object.freeze({
   list: 'ListAltOutlined',
   inventory: 'Inventory2Outlined',
@@ -62,6 +110,21 @@ export const ICON_CATALOG = Object.freeze({
   diamond: 'DiamondOutlined',
   collections: 'CollectionsBookmarkOutlined',
   star: 'StarOutline',
+  // Sommatic's own sidebar icons, as its users know them (the catalog is otherwise Outlined).
+  layers: 'Layers',
+  hub: 'DeviceHub',
+  focus: 'FilterTiltShift',
+  carousel: 'ViewCarouselRounded',
+  deblur: 'Deblur',
+  tasks: 'AssignmentTurnedInOutlined',
+  chat: 'ForumOutlined',
+  // Sommatic's Advanced settings cards, as its users know them.
+  experience: 'AutoAwesomeMotion',
+  schema: 'Schema',
+  tray: 'Inbox',
+  assignment: 'Assignment',
+  shield: 'Security',
+  github: 'GitHub',
 });
 
 export const ICON_KEYS = Object.freeze(Object.keys(ICON_CATALOG));
@@ -121,20 +184,21 @@ export const renderInto = (tree, directories, data) => {
 };
 
 /**
- * Adds copy to both dictionaries: `trees` is `{ en, es }`. A key under one of the `owned` prefixes that already
- * exists is a conflict (the piece is already there); other existing keys (shared words) are left alone.
+ * Adds copy to every dictionary of the project: `trees` is `{ en, es, zh… }`, and a language without its own tree
+ * gets the English one. A key under one of the `owned` prefixes that already exists is a conflict (the piece is
+ * already there); other existing keys (shared words) are left alone.
  */
 export const addCopy = (tree, trees, { owned = [], replace = false } = {}) => {
-  for (const locale of LOCALES) {
+  for (const locale of treeLocales(tree)) {
     const file = FILES.dictionary(locale);
     const { source, conflicts } = addMissingProperties(readRequired(tree, file), {
       name: locale,
       file,
-      tree: trees[locale],
+      tree: trees[locale] ?? trees.en,
     });
     const clash = conflicts.find((key) => owned.some((prefix) => key === prefix || key.startsWith(`${prefix}.`)));
     if (clash && replace) {
-      tree.overwrite(file, replaceOwned(source, { name: locale, file, owned, values: trees[locale] }));
+      tree.overwrite(file, replaceOwned(source, { name: locale, file, owned, values: trees[locale] ?? trees.en }));
       continue;
     }
 
@@ -226,10 +290,10 @@ export const addNavigationGroupItem = (tree, { group, id, labelKey, icon, to }) 
   );
 };
 
-/** `{ en: …, es: … }` for a copy path (`a.b.c`) and a value per locale. */
+/** `{ en: …, es: … }` for a copy path (`a.b.c`) and a value per locale (the locales `values` has). */
 export const copyTreeAt = (path, values) =>
   Object.fromEntries(
-    LOCALES.map((locale) => [
+    SUPPORTED_LOCALES.filter((locale) => values[locale] !== undefined).map((locale) => [
       locale,
       path
         .split('.')

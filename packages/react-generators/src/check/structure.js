@@ -25,7 +25,11 @@ const PLACES = [
     pattern: /^(theme|iconLibrary|[a-z][a-z0-9-]*\.constants)\.js$/,
     expected: 'theme.js, iconLibrary.js or <name>.constants.js',
   },
-  { folder: 'src/i18n/', pattern: /^(en|es|index)\.js$/, expected: 'en.js, es.js and index.js only' },
+  {
+    folder: 'src/i18n/',
+    pattern: /^(en|es|zh|index)\.js$/,
+    expected: 'one <locale>.js per language (en, es, zh) and index.js',
+  },
 ];
 
 const ROOT_FILES = new Set(['src/main.jsx', 'src/App.jsx', 'src/app.config.js']);

@@ -32,7 +32,8 @@ export default function ManagementHomeComponent() {
 <%_ if (layers.stoneos) { _%>
 
   const platformCards = platformsForSettings()
-    .filter((platform) => appConfig.stoneos.platforms.includes(platform.id))
+    // The other platforms the app works with: never a card for the app's own platform.
+    .filter((platform) => platform.id !== appConfig.slug && appConfig.stoneos.platforms.includes(platform.id))
     .map((platform) => {
       const labels = platformLabels(platform, locale);
       return {

@@ -16,13 +16,15 @@ import {
   addCopy as addCopyTrees,
   addIcon,
   addNavigationEntry,
+  fallbackWarnings,
   filesUnder,
+  projectLocales,
   readRequired,
   renderInto,
   requireWebapp,
   within,
 } from '../shared/project.js';
-import { COMMON_COPY, entityCopyEn, entityCopyEs } from './copy.js';
+import { COMMON_COPY, entityCopyEn, entityCopyEs, entityCopyZh } from './copy.js';
 import { pairsOf, parseCustomActions, parseFields } from './fields.js';
 import { camelCase, entityNames, inlineOf, pluralOf, sentenceCase } from './naming.js';
 
@@ -57,11 +59,13 @@ const CATALOG_ACTIONS = Object.freeze([
 const catalogLabelsOf = (options) => {
   const en = pairsOf(options.actionLabelsEn, 'actionLabelsEn');
   const es = pairsOf(options.actionLabelsEs, 'actionLabelsEs');
-  return CATALOG_ACTIONS.filter((id) => en[id] || es[id]).map((id) => ({
+  const zh = pairsOf(options.actionLabelsZh, 'actionLabelsZh');
+  return CATALOG_ACTIONS.filter((id) => en[id] || es[id] || zh[id]).map((id) => ({
     id,
     key: camelCase(id),
-    labelEn: en[id] || es[id],
-    labelEs: es[id] || en[id],
+    labelEn: en[id] || es[id] || zh[id],
+    labelEs: es[id] || en[id] || zh[id],
+    labelZh: zh[id] || en[id] || es[id],
   }));
 };
 
@@ -74,27 +78,37 @@ const labelsOf = (options) => {
     singularEs: options.singularEs || singularEn,
     pluralEs: options.pluralEs || options.singularEs || pluralEn,
     genderEs: options.genderEs,
+    singularZh: options.singularZh || singularEn,
+    pluralZh: options.pluralZh || options.singularZh || pluralEn,
     descriptionEn: options.descriptionEn,
     descriptionEs: options.descriptionEs,
+    descriptionZh: options.descriptionZh,
   };
 };
 
-const missingSpanish = ({ options, fields, actions }) => [
-  ...(options.singularEs && options.pluralEs ? [] : ['singularEs/pluralEs']),
-  ...fields.filter((field) => !field.translated).map((field) => `fieldLabelsEs ${field.name}`),
-  ...actions.filter((action) => !action.translated).map((action) => `actionLabelsEs ${action.id}`),
-];
+/** What a run left in English in a language, as the warning lists it. */
+const untranslatedIn =
+  ({ options, fields, actions }) =>
+  (locale, suffix) => {
+    const flag = locale === 'es' ? 'translated' : `translated${suffix}`;
+    return [
+      ...(options[`singular${suffix}`] && options[`plural${suffix}`] ? [] : [`singular${suffix}/plural${suffix}`]),
+      ...fields.filter((field) => !field[flag]).map((field) => `fieldLabels${suffix} ${field.name}`),
+      ...actions.filter((action) => !action[flag]).map((action) => `actionLabels${suffix} ${action.id}`),
+    ];
+  };
 
 /** The copy of the entity and the shared record words, into each dictionary; an entity that is there is a conflict. */
 const addCopy = (tree, { names, labels, fields, actions, catalogLabels, replace }) => {
   const copies = {
     en: entityCopyEn({ labels, fields, actions, catalogLabels }),
     es: entityCopyEs({ labels, fields, actions, catalogLabels }),
+    zh: entityCopyZh({ labels, fields, actions, catalogLabels }),
   };
   addCopyTrees(
     tree,
     Object.fromEntries(
-      ['en', 'es'].map((locale) => [
+      ['en', 'es', 'zh'].map((locale) => [
         locale,
         { common: COMMON_COPY[locale], [names.domainKey]: { [names.entityKey]: copies[locale] } },
       ]),
@@ -217,12 +231,14 @@ export default async function entityGenerator(tree, options, context = {}) {
     specs: options.fields,
     labelsEn: pairsOf(options.fieldLabelsEn, 'fieldLabelsEn'),
     labelsEs: pairsOf(options.fieldLabelsEs, 'fieldLabelsEs'),
+    labelsZh: pairsOf(options.fieldLabelsZh, 'fieldLabelsZh'),
   });
   const actions = parseCustomActions({
     specs: options.customActions,
     fields,
     labelsEn: pairsOf(options.actionLabelsEn, 'actionLabelsEn'),
     labelsEs: pairsOf(options.actionLabelsEs, 'actionLabelsEs'),
+    labelsZh: pairsOf(options.actionLabelsZh, 'actionLabelsZh'),
   });
   const labels = labelsOf(options);
   const catalogLabels = catalogLabelsOf(options);
@@ -307,10 +323,12 @@ export default async function entityGenerator(tree, options, context = {}) {
     scope: options.scope,
   });
 
-  const pendingSpanish = missingSpanish({ options, fields, actions });
-  const warnings = [
-    ...(pendingSpanish.length ? [`Spanish copy fell back to English for: ${pendingSpanish.join(', ')}`] : []),
-  ];
+  const warnings = fallbackWarnings(
+    projectLocales(context.project),
+    options,
+    [],
+    untranslatedIn({ options, fields, actions }),
+  );
 
   return {
     warnings,

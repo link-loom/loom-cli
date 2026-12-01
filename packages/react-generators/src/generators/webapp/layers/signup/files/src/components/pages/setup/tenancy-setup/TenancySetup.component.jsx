@@ -31,10 +31,10 @@ export default function TenancySetupComponent() {
     <AuthBackdrop>
       <section className="col-12 mx-auto">
         <VeripassTenancyOnboardingManager
+          mode="host"
           ui={{
             title: copy.setup.title,
             showTitle: true,
-            defaultCreateApp: true,
             theme: { brandPrimary: THEME_COLORS.brandPrimary, brandPrimaryForeground: THEME_COLORS.onBrand, linkColor: THEME_COLORS.brandPrimary },
             copy: copy.setup.steps,
             layout: LAYOUT,

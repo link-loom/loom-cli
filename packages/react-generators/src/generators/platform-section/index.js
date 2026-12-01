@@ -1,7 +1,18 @@
 import { ERROR_CODES, LoomError, appendToArray } from '@link-loom/devkit';
 
 import { camelCase } from '../entity/naming.js';
-import { FILES, addCopy, addIcon, readRequired, requireWebapp, within } from '../shared/project.js';
+import {
+  FILES,
+  SUPPORTED_LOCALES,
+  addCopy,
+  addIcon,
+  fallbackWarnings,
+  localized,
+  projectLocales,
+  readRequired,
+  requireWebapp,
+  within,
+} from '../shared/project.js';
 
 /** `add platform-section`: a card on a platform's page of Advanced settings, and its copy. */
 export default async function platformSectionGenerator(tree, options, context = {}) {
@@ -19,12 +30,11 @@ export default async function platformSectionGenerator(tree, options, context = 
   const copyOf = (title, description) => ({
     platforms: { sections: { [options.platform]: { [key]: { title, description } } } },
   });
+  const titles = localized(options, 'title');
+  const descriptions = localized(options, 'description');
   addCopy(
     files,
-    {
-      en: copyOf(options.titleEn, options.descriptionEn),
-      es: copyOf(options.titleEs || options.titleEn, options.descriptionEs || options.descriptionEn),
-    },
+    Object.fromEntries(SUPPORTED_LOCALES.map((locale) => [locale, copyOf(titles[locale], descriptions[locale])])),
     { owned: [copyPath] },
   );
   addIcon(files, options.icon);
@@ -39,9 +49,8 @@ export default async function platformSectionGenerator(tree, options, context = 
       file: FILES.platformSections,
     }),
   );
-  const pending = [!options.titleEs && 'titleEs', !options.descriptionEs && 'descriptionEs'].filter(Boolean);
   return {
-    warnings: pending.length ? [`Spanish copy fell back to English for: ${pending.join(', ')}`] : [],
+    warnings: fallbackWarnings(projectLocales(context.project), options, ['title', 'description']),
     project: { platformSection: { platform: options.platform, id: options.id } },
     next: ['npm run verify'],
   };

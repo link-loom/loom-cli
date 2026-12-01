@@ -7,8 +7,11 @@ const ES_GENDER = Object.freeze({
 
 const capitalize = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
+/** A field's or an action's label in `locale` (labelEn, labelEs, labelZh). */
+const labelIn = (item, locale) => item[`label${capitalize(locale)}`];
+
 const fieldCopy = (fields, locale) => ({
-  fields: Object.fromEntries(fields.map((field) => [field.name, locale === 'en' ? field.labelEn : field.labelEs])),
+  fields: Object.fromEntries(fields.map((field) => [field.name, labelIn(field, locale)])),
   ...(fields.some((field) => field.options.length)
     ? {
         options: Object.fromEntries(
@@ -21,15 +24,13 @@ const fieldCopy = (fields, locale) => ({
 const actionCopy = (actions, locale) =>
   actions.length
     ? {
-        actions: Object.fromEntries(
-          actions.map((action) => [action.key, locale === 'en' ? action.labelEn : action.labelEs]),
-        ),
+        actions: Object.fromEntries(actions.map((action) => [action.key, labelIn(action, locale)])),
       }
     : {};
 
 const deleteLabelOf = (catalogLabels, locale) => {
   const renamed = catalogLabels.find((action) => action.id === 'delete');
-  return renamed && (locale === 'en' ? renamed.labelEn : renamed.labelEs);
+  return renamed && labelIn(renamed, locale);
 };
 
 const CONFIRM_DESCRIPTIONS = Object.freeze({
@@ -37,10 +38,12 @@ const CONFIRM_DESCRIPTIONS = Object.freeze({
     en: (singular) => `A new ${singular} with the same data replaces it, and this one stops working right away.`,
     es: (singular, gender) =>
       `${capitalize(gender.one)} ${singular} con los mismos datos ${gender.pronoun} reemplaza, y ${gender.this} deja de funcionar de inmediato.`,
+    zh: (singular) => `一个数据相同的新${singular}会取代它，当前这个会立即停止工作。`,
   },
   call: {
     en: () => 'It runs on the server right away.',
     es: () => 'Se ejecuta en el servidor de inmediato.',
+    zh: () => '它会立即在服务器上运行。',
   },
 });
 
@@ -130,6 +133,46 @@ export const entityCopyEs = ({ labels, fields, actions, catalogLabels = [] }) =>
   };
 };
 
+const confirmCopyZh = (actions, singular) =>
+  Object.fromEntries(
+    confirmable(actions).map((action) => [
+      `${action.key}Confirm`,
+      { title: `要${action.labelZh}此${singular}吗？`, description: CONFIRM_DESCRIPTIONS[action.kind].zh(singular) },
+    ]),
+  );
+
+/** The Chinese (zh-CN) copy of one entity: no articles or gender, nouns stay as given. */
+export const entityCopyZh = ({ labels, fields, actions, catalogLabels = [] }) => {
+  const singular = labels.singularZh;
+  const plural = labels.pluralZh;
+  const deleteLabel = deleteLabelOf(catalogLabels, 'zh') || '删除';
+  return {
+    singular: labels.singularZh,
+    plural: labels.pluralZh,
+    description: labels.descriptionZh || `你的组织的${plural}。`,
+    new: `新建${singular}`,
+    create: `创建${singular}`,
+    searchPlaceholder: `搜索${plural}`,
+    emptyTitle: `还没有${plural}`,
+    emptyDescription: `你创建的${plural}会显示在这里。`,
+    filteredEmptyTitle: `没有符合这些筛选条件的${plural}`,
+    notFound: `此${singular}不存在，或你无权查看。`,
+    backToList: `返回${plural}`,
+    quickAddHint: `打开新建${singular}的表单`,
+    tabDetails: '详情',
+    requiredMissing: '请填写：{fields}',
+    actionFailed: '操作未成功，请重试。',
+    deleteConfirm: {
+      title: `要${deleteLabel}此${singular}吗？`,
+      action: deleteLabel,
+      description: '它会从列表中移除，并且无法再使用。',
+    },
+    ...confirmCopyZh(actions, singular),
+    ...fieldCopy(fields, 'zh'),
+    ...actionCopy([...catalogLabels, ...actions], 'zh'),
+  };
+};
+
 /** Words every record shares; a later entity finds them already there. */
 export const COMMON_COPY = Object.freeze({
   en: {
@@ -153,5 +196,16 @@ export const COMMON_COPY = Object.freeze({
     linkCopied: 'Enlace copiado',
     yes: 'Sí',
     no: 'No',
+  },
+  zh: {
+    cancel: '取消',
+    close: '关闭',
+    untitled: '未命名',
+    options: '选项',
+    copied: '已复制',
+    copyLink: '复制链接',
+    linkCopied: '链接已复制',
+    yes: '是',
+    no: '否',
   },
 });

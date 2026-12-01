@@ -32,6 +32,15 @@
       },
       "x-order": 3
     },
+    "labelZh": {
+      "type": "string",
+      "description": "Label in Chinese",
+      "x-prompt": {
+        "en": "Label in Chinese",
+        "es": "Etiqueta en chino"
+      },
+      "x-order": 3.05
+    },
     "to": {
       "type": "string",
       "pattern": "^/[a-z0-9/:?=&#-]*$",
@@ -73,7 +82,20 @@
         "add",
         "diamond",
         "collections",
-        "star"
+        "star",
+        "layers",
+        "hub",
+        "focus",
+        "carousel",
+        "deblur",
+        "tasks",
+        "chat",
+        "experience",
+        "schema",
+        "tray",
+        "assignment",
+        "shield",
+        "github"
       ],
       "default": "list",
       "description": "Icon of the row (also of the item inside a group)"
@@ -91,6 +113,10 @@
       "type": "string",
       "description": "The section title in Spanish"
     },
+    "sectionZh": {
+      "type": "string",
+      "description": "The section title in Chinese"
+    },
     "group": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$",
@@ -103,6 +129,10 @@
     "groupEs": {
       "type": "string",
       "description": "Label of the group in Spanish, when it is created"
+    },
+    "groupZh": {
+      "type": "string",
+      "description": "Label of the group in Chinese, when it is created"
     },
     "groupIcon": {
       "type": "string",
@@ -139,7 +169,20 @@
         "add",
         "diamond",
         "collections",
-        "star"
+        "star",
+        "layers",
+        "hub",
+        "focus",
+        "carousel",
+        "deblur",
+        "tasks",
+        "chat",
+        "experience",
+        "schema",
+        "tray",
+        "assignment",
+        "shield",
+        "github"
       ],
       "default": "folder",
       "description": "Icon of the group, when it is created"

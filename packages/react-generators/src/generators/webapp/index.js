@@ -18,6 +18,7 @@ import {
 } from '@link-loom/devkit';
 
 import entityGenerator from '../entity/index.js';
+import { fallbackWarnings } from '../shared/project.js';
 import { composeEnv } from './compose/env.js';
 import { dictionaryModule, fillTokens, mergeDictionaries } from './compose/dictionary.js';
 import { authGradientFor, brandFiles } from './compose/brand-files.js';
@@ -55,16 +56,21 @@ export const apiKeysEntity = (name) =>
     singularEs: 'Clave de API',
     pluralEs: 'Claves de API',
     genderEs: 'f',
+    singularZh: 'API 密钥',
+    pluralZh: 'API 密钥',
     descriptionEn: `The keys other systems use to call ${name}. Rotate one that may have leaked; revoke the ones nobody uses.`,
     descriptionEs: `Las claves con las que otros sistemas llaman a ${name}. Rota la que pudo filtrarse; revoca las que nadie usa.`,
+    descriptionZh: `其他系统调用 ${name} 时使用的密钥。可能泄露的请轮换，无人使用的请撤销。`,
     fields: ['name:text:required', 'key:secret:list'],
     fieldLabelsEn: ['name=Name', 'key=Key'],
     fieldLabelsEs: ['name=Nombre', 'key=Clave'],
+    fieldLabelsZh: ['name=名称', 'key=密钥'],
     list: 'standard',
     actions: ['quickview', 'copy-id', 'delete'],
     customActions: ['rotate:replace'],
     actionLabelsEn: ['rotate=Rotate', 'delete=Revoke'],
     actionLabelsEs: ['rotate=Rotar', 'delete=Revocar'],
+    actionLabelsZh: ['rotate=轮换', 'delete=撤销'],
     endpoint: '/security/api-key',
     scope: 'organization',
     createDefaults: ['project_id={slug}'],
@@ -78,8 +84,15 @@ export const apiKeysEntity = (name) =>
 const AGENT_SKILL_DIRS = Object.freeze([`.claude/skills/${SKILL_NAME}`, `.agent/skills/${SKILL_NAME}`]);
 
 const DICTIONARY_HEADER = {
-  en: '// Every text people see in the app. es.js has exactly the same keys; `npm test` checks it.',
-  es: '// Todos los textos visibles de la app. en.js tiene exactamente las mismas claves; `npm test` lo verifica.',
+  en: '// Every text people see in the app. Every other language file has exactly the same keys; `npm test` checks it.',
+  es: '// Todos los textos visibles de la app. Los demás idiomas tienen exactamente las mismas claves; `npm test` lo verifica.',
+  zh: '// 应用中用户可见的所有文本。其他语言文件的键必须完全相同；`npm test` 会检查。',
+};
+
+/** The app's languages: English always, the default one included, in a stable order. */
+const localesOf = (options) => {
+  const chosen = new Set(['en', ...(options.locales || ['en', 'es']), options.defaultLocale || 'en']);
+  return ['en', 'es', 'zh'].filter((locale) => chosen.has(locale));
 };
 
 export const slugify = (value) =>
@@ -104,7 +117,7 @@ const loadLayer = (id) => {
   return {
     ...readJson(path.join(dir, 'layer.json')),
     filesDir: path.join(dir, 'files'),
-    i18n: fs.existsSync(i18nFile) ? readJson(i18nFile) : { en: {}, es: {} },
+    i18n: fs.existsSync(i18nFile) ? readJson(i18nFile) : {},
   };
 };
 
@@ -122,17 +135,24 @@ const brandFrom = (options, slug) =>
     },
   });
 
-const loomManifest = ({ options, slug, basePath, layerIds, brand }) => ({
+const loomManifest = ({ options, slug, basePath, layerIds, brand, locales }) => ({
   $schema: 'https://linkloom.io/schemas/loom.json',
   type: 'webapp',
   variant: options.variant,
   slug,
   name: options.name,
   basePath,
+  locales,
   collection: { name: '@link-loom/react-generators', version: COLLECTION_VERSION },
   layers: layerIds,
   platforms: options.platforms,
-  brand: { colors: brand, artwork: options.logo ? 'custom' : 'generated', customMark: Boolean(options.mark) },
+  brand: {
+    colors: brand,
+    darkNeutrals: options.darkNeutrals,
+    ...(options.muiTheme === 'material' ? { muiTheme: 'material' } : {}),
+    artwork: options.logo ? 'custom' : 'generated',
+    customMark: Boolean(options.mark),
+  },
   // What `link-loom skills sync` compares against: a file whose hash changed was edited by hand.
   skills: {
     [SKILL_NAME]: {
@@ -165,6 +185,7 @@ export default async function webappGenerator(tree, options) {
 
   const directory = resolveTargetDirectory(tree, { directory: options.directory, slug });
 
+  const locales = localesOf(options);
   const layerIds = activeLayerIds(options);
   const layers = layerIds.map(loadLayer);
   const brand = brandFrom(options, slug);
@@ -182,6 +203,7 @@ export default async function webappGenerator(tree, options) {
     basePath,
     description: options.description,
     defaultLocale: options.defaultLocale,
+    locales,
     port: options.port,
     organizationSlug: options.organizationSlug,
     platforms: options.platforms,
@@ -189,6 +211,7 @@ export default async function webappGenerator(tree, options) {
     headerArtwork: headerArtwork(brand),
     brand,
     authGradient: authGradientFor(brand),
+    muiTheme: options.muiTheme || 'shell',
     year: new Date().getFullYear(),
     json: (value) => JSON.stringify(value),
   };
@@ -208,15 +231,22 @@ export default async function webappGenerator(tree, options) {
   write('.env.sample', env.sample);
   write('.env.local', env.local);
 
-  const descriptions = { en: options.description, es: options.descriptionEs || options.description };
-  for (const locale of ['en', 'es']) {
+  const descriptions = {
+    en: options.description,
+    es: options.descriptionEs || options.description,
+    zh: options.descriptionZh || options.description,
+  };
+  for (const locale of locales) {
     const tokens = { name: options.name, slug, basePath, description: descriptions[locale] };
-    const copy = fillTokens(mergeDictionaries(layers.map((layer) => layer.i18n[locale])), tokens);
+    const copy = fillTokens(mergeDictionaries(layers.map((layer) => layer.i18n[locale] || {})), tokens);
     write(`src/i18n/${locale}.js`, dictionaryModule(locale, copy, DICTIONARY_HEADER[locale]));
   }
 
-  write('src/constants/theme.js', themeModule({ name: options.name, brand, stoneos: layerFlags.stoneos }));
-  const manifest = loomManifest({ options, slug, basePath, layerIds, brand });
+  write(
+    'src/constants/theme.js',
+    themeModule({ name: options.name, brand, stoneos: layerFlags.stoneos, darkNeutrals: options.darkNeutrals }),
+  );
+  const manifest = loomManifest({ options, slug, basePath, layerIds, brand, locales });
   write('loom.json', stringifyJson(manifest));
   await entityGenerator(tree, apiKeysEntity(options.name), { project: manifest, directory });
 
@@ -241,12 +271,13 @@ export default async function webappGenerator(tree, options) {
     }
   }
 
-  const spanishFallback =
-    options.description && !options.descriptionEs
-      ? ['Spanish copy fell back to English for the description; pass --description-es with the Spanish sentence']
-      : [];
+  const descriptionFallback = fallbackWarnings(locales, { descriptionEn: options.description, ...options }, [
+    'description',
+  ]).map(
+    (warning) => `${warning}; pass --description-${warning.startsWith('Spanish') ? 'es' : 'zh'} with the sentence`,
+  );
   return {
-    warnings: [...brandWarnings(brand), ...spanishFallback],
+    warnings: [...brandWarnings(brand), ...descriptionFallback],
     project: { directory, kind: 'webapp', variant: options.variant, slug, basePath, layers: layerIds, brand },
     next: [...(directory ? [`cd ${directory}`] : []), 'npm run dev', 'npm run verify'],
     installIn: directory,

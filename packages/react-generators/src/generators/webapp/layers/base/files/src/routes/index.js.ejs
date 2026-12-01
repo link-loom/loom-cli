@@ -8,6 +8,15 @@ export { default as SetupRoutes } from "./setup.routes.jsx";
 // Every domain's routes, collected: a new `*.routes.jsx` under domains/ is mounted without touching this file.
 const DOMAIN_MODULES = import.meta.glob("./domains/**/*.routes.jsx", { eager: true });
 
+// Routes outside the app's frame and base route (a page of its own under the sign-in layout, say), mounted at the root.
+const ROOT_MODULES = import.meta.glob("./root/**/*.routes.jsx", { eager: true });
+
+/** The routes outside the app's base route. */
+export const RootRoutes = () =>
+  Object.entries(ROOT_MODULES)
+    .sort(([first], [second]) => first.localeCompare(second))
+    .map(([file, module]) => createElement(Fragment, { key: file }, module.default()));
+
 /** The routes of every domain, under the app's base route. */
 export const DomainRoutes = () =>
   Object.entries(DOMAIN_MODULES)

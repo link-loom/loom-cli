@@ -165,7 +165,7 @@ const literalText = (node) => {
 export const copyRule = {
   id: 'copy',
   severity: CHECK_SEVERITIES.error,
-  summary: 'Every visible text comes from src/i18n (en and es)',
+  summary: 'Every visible text comes from src/i18n (one dictionary per language)',
   run: (project) =>
     project.targets.filter(JSX_SOURCE.test.bind(JSX_SOURCE)).flatMap((file) => {
       const problems = [];
@@ -226,6 +226,51 @@ export const colorTokensRule = {
               file,
               line: lineOf(node),
               message: `Colour "${text.slice(0, 30)}": use a token of the theme`,
+            });
+          }
+        });
+        return problems;
+      }),
+};
+
+// The palette keys whose light and dark values differ: a component that reads them from THEME_COLORS stays light.
+const MODE_DEPENDENT_KEYS = new Set([
+  'background',
+  'surface',
+  'surfaceMuted',
+  'surfaceSecondary',
+  'hover',
+  'selected',
+  'border',
+  'borderStrong',
+  'textPrimary',
+  'textSecondary',
+  'textTertiary',
+  'textDisabled',
+  'link',
+  'headerIcon',
+]);
+
+export const themeTokensRule = {
+  id: 'theme-tokens',
+  severity: CHECK_SEVERITIES.warning,
+  summary: 'Neutrals that change with the theme are read from THEME_TOKENS, not THEME_COLORS (always the light value)',
+  run: (project) =>
+    project.targets
+      .filter((file) => isSource(file) && file !== 'src/constants/theme.js')
+      .flatMap((file) => {
+        const problems = [];
+        walkAst(project.ast(file), (node) => {
+          const key = node.property?.name ?? node.property?.value;
+          if (
+            node.type === 'MemberExpression' &&
+            node.object?.name === 'THEME_COLORS' &&
+            MODE_DEPENDENT_KEYS.has(key)
+          ) {
+            problems.push({
+              file,
+              line: lineOf(node),
+              message: `THEME_COLORS.${key} stays light in dark mode: use THEME_TOKENS.${key}`,
             });
           }
         });

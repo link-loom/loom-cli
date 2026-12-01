@@ -23,9 +23,17 @@ const withDefaults = (schema, values) => ({
   ...values,
 });
 
-/** `x-when: { field: value }`: a field is asked only while every listed field has that value. */
+/**
+ * `x-when: { field: value }`: a field is asked only while every listed field has that value; `{ field: { includes:
+ * value } }` asks it while a list field contains the value.
+ */
+const matches = (actual, expected) =>
+  expected && typeof expected === 'object' && 'includes' in expected
+    ? Array.isArray(actual) && actual.includes(expected.includes)
+    : actual === expected;
+
 const applies = (field, values) =>
-  Object.entries(field.property['x-when'] || {}).every(([name, expected]) => values[name] === expected);
+  Object.entries(field.property['x-when'] || {}).every(([name, expected]) => matches(values[name], expected));
 
 /** The fields still to ask, given what is known: prompted, not answered yet and applicable now. */
 export const pendingFields = (schema, known) => {

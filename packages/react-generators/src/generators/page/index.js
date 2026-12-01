@@ -3,7 +3,18 @@ import { fileURLToPath } from 'node:url';
 import { ERROR_CODES, LoomError } from '@link-loom/devkit';
 
 import { camelCase, pascalCase } from '../entity/naming.js';
-import { addCopy, addIcon, addNavigationEntry, renderInto, requireWebapp, within } from '../shared/project.js';
+import {
+  SUPPORTED_LOCALES,
+  addCopy,
+  addIcon,
+  addNavigationEntry,
+  fallbackWarnings,
+  localized,
+  projectLocales,
+  renderInto,
+  requireWebapp,
+  within,
+} from '../shared/project.js';
 
 const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -13,6 +24,7 @@ const COMMAND_CENTER_FILES_DIR = here('./files-command-center/');
 const EMPTY_COPY = Object.freeze({
   en: { emptyTitle: 'Nothing here yet', emptyDescription: 'What this page shows will appear here.' },
   es: { emptyTitle: 'Aún no hay nada aquí', emptyDescription: 'Lo que muestra esta página aparecerá aquí.' },
+  zh: { emptyTitle: '这里还没有内容', emptyDescription: '此页面要展示的内容会显示在这里。' },
 });
 
 /**
@@ -49,12 +61,13 @@ export default async function pageGenerator(tree, options, context = {}) {
       [camelCase(options.name)]: { title, ...(description ? { description } : {}), ...EMPTY_COPY[locale] },
     },
   });
+  const titles = localized(options, 'title');
+  const descriptions = localized(options, 'description');
   addCopy(
     files,
-    {
-      en: copyOf('en', options.titleEn, options.descriptionEn),
-      es: copyOf('es', options.titleEs || options.titleEn, options.descriptionEs ?? options.descriptionEn),
-    },
+    Object.fromEntries(
+      SUPPORTED_LOCALES.map((locale) => [locale, copyOf(locale, titles[locale], descriptions[locale])]),
+    ),
     { owned: [copyPath] },
   );
   addIcon(files, options.icon);
@@ -67,14 +80,8 @@ export default async function pageGenerator(tree, options, context = {}) {
     });
   }
 
-  const pendingSpanish = [
-    !options.titleEs && 'titleEs',
-    options.descriptionEn && options.descriptionEs === undefined && 'descriptionEs',
-  ];
   return {
-    warnings: pendingSpanish.some(Boolean)
-      ? [`Spanish copy fell back to English for: ${pendingSpanish.filter(Boolean).join(', ')}`]
-      : [],
+    warnings: fallbackWarnings(projectLocales(manifest), options, ['title', 'description']),
     project: {
       page: { file: `src/pages/${options.domain}/${Prefix}.page.jsx`, path: `${manifest.basePath}/${routePath}` },
     },

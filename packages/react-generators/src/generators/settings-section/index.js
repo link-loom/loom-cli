@@ -1,7 +1,18 @@
-import { appendToArray } from '@link-loom/devkit';
+import { ERROR_CODES, LoomError, appendToArray } from '@link-loom/devkit';
 
 import { camelCase } from '../entity/naming.js';
-import { FILES, addCopy, addIcon, readRequired, requireWebapp, within } from '../shared/project.js';
+import {
+  FILES,
+  SUPPORTED_LOCALES,
+  addCopy,
+  addIcon,
+  fallbackWarnings,
+  localized,
+  projectLocales,
+  readRequired,
+  requireWebapp,
+  within,
+} from '../shared/project.js';
 
 /** `add settings-section`: a card of Advanced settings and its copy. */
 export default async function settingsSectionGenerator(tree, options, context = {}) {
@@ -10,19 +21,28 @@ export default async function settingsSectionGenerator(tree, options, context = 
   const key = camelCase(options.id);
   const titleKey = `management.titles.${key}`;
   const descriptionKey = `management.sections.${key}`;
+  const titles = localized(options, 'title');
+  const descriptions = localized(options, 'description');
   addCopy(
     files,
-    {
-      en: { management: { titles: { [key]: options.titleEn }, sections: { [key]: options.descriptionEn } } },
-      es: {
-        management: {
-          titles: { [key]: options.titleEs || options.titleEn },
-          sections: { [key]: options.descriptionEs || options.descriptionEn },
-        },
-      },
-    },
+    Object.fromEntries(
+      SUPPORTED_LOCALES.map((locale) => [
+        locale,
+        { management: { titles: { [key]: titles[locale] }, sections: { [key]: descriptions[locale] } } },
+      ]),
+    ),
     { owned: [titleKey, descriptionKey] },
   );
+  // The colour is a key of CARD_COLORS: the eight of the template or one the app added there.
+  const cardColors = /export const CARD_COLORS = \{([\s\S]*?)\n\};/.exec(
+    files.read('src/constants/theme.js', 'utf8') || '',
+  );
+  if (!cardColors || !new RegExp(`^\\s+${options.color}:`, 'm').test(cardColors[1])) {
+    throw new LoomError(ERROR_CODES.validation, `CARD_COLORS has no colour "${options.color}"`, {
+      problems: [{ field: 'color', message: 'add it to CARD_COLORS in src/constants/theme.js, or use one it has' }],
+    });
+  }
+
   addIcon(files, options.icon);
   const element = [
     '{',
@@ -40,12 +60,12 @@ export default async function settingsSectionGenerator(tree, options, context = 
       name: 'MANAGEMENT_SECTIONS',
       element,
       id: options.id,
+      before: options.before,
       file: FILES.managementSections,
     }),
   );
-  const pending = [!options.titleEs && 'titleEs', !options.descriptionEs && 'descriptionEs'].filter(Boolean);
   return {
-    warnings: pending.length ? [`Spanish copy fell back to English for: ${pending.join(', ')}`] : [],
+    warnings: fallbackWarnings(projectLocales(context.project), options, ['title', 'description']),
     project: { settingsSection: { id: options.id, to: options.to } },
     next: ['npm run verify'],
   };

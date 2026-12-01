@@ -122,7 +122,7 @@ const SOURCES = Object.freeze({
  * title: a text field, shown big in the header and as the first column. Columns are the fields flagged `list`, or
  * the first few that read well in a row.
  */
-export const parseFields = ({ specs, labelsEn = {}, labelsEs = {} }) => {
+export const parseFields = ({ specs, labelsEn = {}, labelsEs = {}, labelsZh = {} }) => {
   const fields = specs.map(parseField);
   const names = fields.map((field) => field.name);
   const repeated = names.find((name, index) => names.indexOf(name) !== index);
@@ -155,7 +155,9 @@ export const parseFields = ({ specs, labelsEn = {}, labelsEs = {} }) => {
       inList: index === 0 || (flagged ? field.listed : defaultColumns.has(field.name)),
       labelEn,
       labelEs: labelFor(labelsEs, field.name, labelEn),
+      labelZh: labelFor(labelsZh, field.name, labelEn),
       translated: Boolean(labelsEs[field.name]),
+      translatedZh: Boolean(labelsZh[field.name]),
       optionLabels: {
         en: Object.fromEntries(
           field.options.map((value) => [value, optionLabel(labelsEn, value, sentenceCase(value))]),
@@ -164,6 +166,12 @@ export const parseFields = ({ specs, labelsEn = {}, labelsEs = {} }) => {
           field.options.map((value) => [
             value,
             optionLabel(labelsEs, value, optionLabel(labelsEn, value, sentenceCase(value))),
+          ]),
+        ),
+        zh: Object.fromEntries(
+          field.options.map((value) => [
+            value,
+            optionLabel(labelsZh, value, optionLabel(labelsEn, value, sentenceCase(value))),
           ]),
         ),
       },
@@ -176,7 +184,7 @@ export const parseFields = ({ specs, labelsEn = {}, labelsEs = {} }) => {
  * creates a new record with the same values and deletes this one (a rotation), `copy:<field>` copies a field.
  * Every secret field adds its own `copy-<field>` action.
  */
-export const parseCustomActions = ({ specs = [], fields, labelsEn = {}, labelsEs = {} }) => {
+export const parseCustomActions = ({ specs = [], fields, labelsEn = {}, labelsEs = {}, labelsZh = {} }) => {
   const fromSpecs = specs.map((spec) => {
     const [id, kind = 'call', field] = spec.split(':');
     if (!ACTION_ID.test(id)) {
@@ -203,12 +211,15 @@ export const parseCustomActions = ({ specs = [], fields, labelsEn = {}, labelsEs
     const field = fields.find((candidate) => candidate.name === action.field);
     const fallbackEn = action.kind === 'copy' ? `Copy ${inlineOf(field.labelEn)}` : sentenceCase(action.id);
     const fallbackEs = action.kind === 'copy' ? `Copiar ${inlineOf(field.labelEs)}` : fallbackEn;
+    const fallbackZh = action.kind === 'copy' ? `复制${field.labelZh}` : fallbackEn;
     return {
       ...action,
       key: camelCase(action.id),
       labelEn: labelsEn[action.id] || fallbackEn,
       labelEs: labelsEs[action.id] || fallbackEs,
+      labelZh: labelsZh[action.id] || fallbackZh,
       translated: Boolean(labelsEs[action.id]) || (action.kind === 'copy' && field.translated),
+      translatedZh: Boolean(labelsZh[action.id]) || (action.kind === 'copy' && field.translatedZh),
     };
   });
 };

@@ -136,5 +136,74 @@
         "card": "Ayuda con la configuración de tu cuenta."
       }
     }
+  },
+  "zh": {
+    "helpCenter": {
+      "title": "帮助中心"
+    },
+    "launchpad": {
+      "myApps": "我的应用"
+    },
+    "navbar": {
+      "apps": "StoneOS 应用",
+      "appSearch": {
+        "category": "在你的应用中"
+      },
+      "appsMenu": {
+        "title": "StoneOS",
+        "caption": "Blackwood Stone 平台",
+        "more": {
+          "title": "探索 StoneOS",
+          "subtitle": "所有平台，尽在一处"
+        }
+      },
+      "quickAdd": {
+        "app": "应用",
+        "appHint": "从应用商店安装",
+        "supportCase": "支持工单",
+        "supportCaseHint": "向团队报告问题"
+      }
+    },
+    "footer": {
+      "help": "帮助"
+    },
+    "overview": {
+      "cards": {
+        "apps": {
+          "title": "我的应用",
+          "description": "组织使用的应用，按你的喜好固定。"
+        },
+        "store": {
+          "title": "应用商店",
+          "description": "查找并安装能把工作带入运营的应用。"
+        },
+        "help": {
+          "description": "指南、你的工单以及团队的帮助。"
+        }
+      }
+    },
+    "management": {
+      "sections": {
+        "helpCenter": "报告问题、阅读指南并跟进你的工单。"
+      }
+    },
+    "manageApp": {
+      "subscription": {
+        "title": "套餐与账单",
+        "card": "你的套餐、用量、发票和账单信息。",
+        "subtitle": "更改套餐，并保持账单信息最新。",
+        "pricing": {
+          "title": "更改套餐",
+          "card": "查看套餐，升级或降级。"
+        },
+        "billing": {
+          "title": "账单与付款",
+          "card": "你的套餐、用量和发票，以及账单信息。"
+        }
+      },
+      "support": {
+        "card": "帮助你完成账户设置。"
+      }
+    }
   }
 }

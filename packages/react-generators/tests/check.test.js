@@ -132,6 +132,29 @@ describe('check rules', () => {
     expect(report.warnings).toBe(1);
   });
 
+  it('theme-tokens: a neutral read from THEME_COLORS stays light, the brand does not change with the theme', () => {
+    const app = freshApp();
+    app.write(
+      'src/components/shared/panel/Panel.component.jsx',
+      [
+        'import { THEME_COLORS, THEME_TOKENS } from "@constants/theme";',
+        '',
+        'export default function Panel() {',
+        '  return (',
+        '    <section style={{ background: THEME_COLORS.surface, color: THEME_TOKENS.textPrimary, borderColor: THEME_COLORS.brandPrimary }} />',
+        '  );',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    const report = app.check(['theme-tokens']);
+
+    expect(problemsOf(report, 'theme-tokens').map((problem) => problem.message)).toEqual([
+      expect.stringContaining('THEME_TOKENS.surface'),
+    ]);
+    expect(report.ok).toBe(true);
+  });
+
   it('i18n-parity: a key one dictionary has and the other lacks', () => {
     const app = freshApp();
     const file = path.join(app.root, 'src/i18n/es.js');

@@ -24,6 +24,11 @@
       "description": "Title in Spanish",
       "x-order": 3
     },
+    "titleZh": {
+      "type": "string",
+      "description": "Title in Chinese",
+      "x-order": 3.05
+    },
     "descriptionEn": {
       "type": "string",
       "minLength": 2,
@@ -34,6 +39,11 @@
       "type": "string",
       "description": "The same sentence in Spanish",
       "x-order": 5
+    },
+    "descriptionZh": {
+      "type": "string",
+      "description": "The same sentence in Chinese",
+      "x-order": 5.05
     },
     "to": {
       "type": "string",
@@ -76,16 +86,35 @@
         "add",
         "diamond",
         "collections",
-        "star"
+        "star",
+        "layers",
+        "hub",
+        "focus",
+        "carousel",
+        "deblur",
+        "tasks",
+        "chat",
+        "experience",
+        "schema",
+        "tray",
+        "assignment",
+        "shield",
+        "github"
       ],
       "default": "list",
       "description": "Icon of the card"
     },
     "color": {
       "type": "string",
-      "enum": ["brand", "cyan", "coral", "green", "amber", "purple", "blue", "pink"],
       "default": "brand",
-      "description": "Card colour, from CARD_COLORS in src/constants/theme.js"
+      "description": "Card colour: a key of CARD_COLORS in src/constants/theme.js (brand, cyan, coral, green, amber, purple, blue, pink, or one the app added there)",
+      "pattern": "^[a-z][a-zA-Z0-9]*$",
+      "examples": ["brand", "cyan", "coral", "green", "amber", "purple", "blue", "pink"]
+    },
+    "before": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Put the card just before the card with this id (by default it goes last)"
     }
   }
 }

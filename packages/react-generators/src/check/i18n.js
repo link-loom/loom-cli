@@ -1,6 +1,6 @@
 import { CHECK_SEVERITIES, walkAst } from '@link-loom/devkit';
 
-const LOCALES = Object.freeze(['en', 'es']);
+import { projectLocales } from '../generators/shared/project.js';
 
 const keyOf = (property) => property.key?.name ?? property.key?.value;
 
@@ -34,11 +34,12 @@ const keysOf = (ast) => {
 export const i18nParityRule = {
   id: 'i18n-parity',
   severity: CHECK_SEVERITIES.error,
-  summary: 'en.js and es.js have exactly the same keys',
+  summary: 'Every dictionary of src/i18n (one per loom.json locale) has exactly the same keys',
   run: (project) => {
-    const keys = Object.fromEntries(LOCALES.map((locale) => [locale, keysOf(project.ast(`src/i18n/${locale}.js`))]));
-    return LOCALES.flatMap((locale) => {
-      const others = LOCALES.filter((other) => other !== locale);
+    const locales = projectLocales(project.manifest);
+    const keys = Object.fromEntries(locales.map((locale) => [locale, keysOf(project.ast(`src/i18n/${locale}.js`))]));
+    return locales.flatMap((locale) => {
+      const others = locales.filter((other) => other !== locale);
       return others.flatMap((other) =>
         keys[other]
           .filter((key) => !keys[locale].includes(key))

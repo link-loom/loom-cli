@@ -146,6 +146,79 @@ describe('webapp generator', () => {
     expect(outcome.warnings).toEqual([]);
   });
 
+  it('ships one dictionary per chosen language, Chinese included, with the same keys', async () => {
+    const { files, tree, outcome } = await generate({
+      description: 'Identity for everyone.',
+      descriptionEs: 'Identidad para todos.',
+      descriptionZh: '人人可用的身份。',
+      locales: ['en', 'es', 'zh'],
+      defaultLocale: 'zh',
+    });
+    const load = async (locale) => {
+      const file = path.join(tree.root, `${locale}.mjs`);
+      fs.writeFileSync(file, files[`src/i18n/${locale}.js`]);
+      return (await import(file)).default;
+    };
+    const keysOf = (node, prefix = '') =>
+      Object.entries(node).flatMap(([key, value]) =>
+        typeof value === 'object' ? keysOf(value, `${prefix}${key}.`) : [`${prefix}${key}`],
+      );
+
+    const [en, zh] = await Promise.all([load('en'), load('zh')]);
+    expect(keysOf(zh)).toEqual(keysOf(en));
+    expect(zh.manageApp.title).toBe('管理 Acme Workspace');
+    expect(zh.security.apiKey.plural).toBe('API 密钥');
+    expect(zh.manageApp.locale.settings.languages.zh).toBe('中文');
+    expect(JSON.parse(files['loom.json']).locales).toEqual(['en', 'es', 'zh']);
+    expect(files['src/i18n/index.js']).toContain('Object.freeze({ en, es, zh })');
+    expect(files['tests/i18n/parity.test.js']).toContain('import zh from "@i18n/zh";');
+    expect(files['tools/vite/app-meta.plugin.js']).toContain('import zh from "../../src/i18n/zh.js";');
+    expect(outcome.warnings).toEqual([]);
+  });
+
+  it('warns when the Chinese description is missing, and leaves Chinese out unless it is chosen', async () => {
+    const withChinese = await generate({
+      description: 'Identity for everyone.',
+      descriptionEs: 'Identidad para todos.',
+      locales: ['en', 'es', 'zh'],
+    });
+    const withoutChinese = await generate({
+      description: 'Identity for everyone.',
+      descriptionEs: 'Identidad para todos.',
+    });
+
+    expect(withChinese.outcome.warnings).toEqual([expect.stringContaining('--description-zh')]);
+    expect(withoutChinese.files['src/i18n/zh.js']).toBeUndefined();
+    expect(JSON.parse(withoutChinese.files['loom.json']).locales).toEqual(['en', 'es']);
+  });
+
+  it('tints the dark neutrals with the brand hue when asked, and keeps neutral greys by default', async () => {
+    const tinted = await generate({ primaryColor: '#3a2e4f', darkNeutrals: 'tinted' });
+    const neutral = await generate({ primaryColor: '#3a2e4f' });
+    const darkPalette = (files) => files['src/constants/theme.js'].split('THEME_COLORS_DARK')[1];
+
+    expect(darkPalette(tinted.files)).toContain('background: "#110e16"');
+    expect(darkPalette(tinted.files)).toContain('surface: "#1b1722"');
+    expect(darkPalette(neutral.files)).toContain('background: "#0f141c"');
+    expect(JSON.parse(tinted.files['loom.json']).brand.darkNeutrals).toBe('tinted');
+  });
+
+  it("keeps MUI's own theme when asked, and the shell's by default", async () => {
+    const material = await generate({ muiTheme: 'material' });
+    const shell = await generate({});
+
+    expect(material.files['src/App.jsx']).toContain('muiTheme="material"');
+    expect(JSON.parse(material.files['loom.json']).brand.muiTheme).toBe('material');
+    expect(shell.files['src/App.jsx']).not.toContain('muiTheme=');
+  });
+
+  it('resolves the theme before the app paints, so a dark reload never flashes white', async () => {
+    const { files } = await generate({});
+
+    expect(files['tools/vite/app-meta.plugin.js']).toContain('prefers-color-scheme: dark');
+    expect(files['tools/vite/app-meta.plugin.js']).toContain('data-bs-theme');
+  });
+
   it('paints the palette the person chose and derives the logo area', async () => {
     const { files } = await generate({ headerColor: '#1f4e79' });
 

@@ -47,7 +47,7 @@ npm run verify                            # lint, check, tests and build: run it
 | A page with its route                                        | `add page`                                                     |
 | A component, a service, a hook                               | `add component`, `add service`, `add hook`                     |
 | A sidebar row, an Advanced settings card, a platform section | `add nav-item`, `add settings-section`, `add platform-section` |
-| A text in both languages                                     | `add copy`                                                     |
+| A text in every language of the app                          | `add copy`                                                     |
 | Image generation and optimization                            | `add feature --name images`                                    |
 
 A command that changes existing files answers `E_CONFIRMATION_REQUIRED` with its plan: read the plan, then repeat it
@@ -92,6 +92,10 @@ useEffect(() => {
   loadData();
 }, [user]);
 ```
+
+- **Languages**: `loom.json.locales` lists the app's languages (`en`, `es`, `zh`), one dictionary each in `src/i18n`
+  with exactly the same keys. Generators take the text per language (`--title-en`, `--title-es`, `--title-zh`); write
+  each natively (neutral Spanish with "tú", concise zh-CN with full-width punctuation).
 
 ---
 
@@ -142,6 +146,10 @@ tests/                               # Jest, mirroring src/
 - **Components**: Primarily use MUI components or Link Loom SDK components. Only build custom components when neither has what you need.
 - **Typography**: `h1`, `p`, `text-muted`, `fw-bold`, and so on. Avoid MUI Typography.
 - **Avoid**: Custom CSS for layout. Use custom classes only for design tokens (colors, branding) not covered by Bootstrap.
+- **Light, dark and system**: paint with Bootstrap classes (`bg-body`, `text-body-secondary`, `border`), MUI palette
+  keys (`background.paper`, `text.secondary`, `divider`) or `THEME_TOKENS.<key>` from `@constants/theme` (the CSS
+  variable of each palette key). `THEME_COLORS` is the light value only: the `theme-tokens` check flags a neutral read
+  from it. Never a literal colour (`color-tokens`).
 - **Icons**: Import ONLY from `@mui/icons-material`, aliased with the `Icon` suffix:
 
 ```javascript

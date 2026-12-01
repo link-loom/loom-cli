@@ -7,6 +7,7 @@ import {
   recordRule,
   semanticRule,
   shellRule,
+  themeTokensRule,
 } from './components.js';
 import { admintoRule, secretsRule } from './hygiene.js';
 import { i18nParityRule } from './i18n.js';
@@ -27,6 +28,7 @@ export const RULES = Object.freeze([
   copyRule,
   i18nParityRule,
   colorTokensRule,
+  themeTokensRule,
   layersRule,
   admintoRule,
   secretsRule,

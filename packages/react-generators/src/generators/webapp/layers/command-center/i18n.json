@@ -12,5 +12,12 @@
       "send": "Enviar al Command Center",
       "slashDescription": "Pregúntale al Command Center por tu operación"
     }
+  },
+  "zh": {
+    "commandCenter": {
+      "category": "指挥中心",
+      "send": "发送到指挥中心",
+      "slashDescription": "向指挥中心询问你的运营"
+    }
   }
 }

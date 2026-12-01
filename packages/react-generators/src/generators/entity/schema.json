@@ -62,6 +62,15 @@
       },
       "x-order": 6
     },
+    "singularZh": {
+      "type": "string",
+      "description": "Chinese label, singular (e.g. \"产品\", \"API 密钥\"). Without it the English label is used and a warning asks for it",
+      "x-prompt": {
+        "en": "Label in Chinese, singular",
+        "es": "Etiqueta en chino, singular"
+      },
+      "x-order": 6.05
+    },
     "pluralEs": {
       "type": "string",
       "description": "Spanish label, plural (e.g. \"Productos\")",
@@ -70,6 +79,15 @@
         "es": "Etiqueta en español, plural"
       },
       "x-order": 7
+    },
+    "pluralZh": {
+      "type": "string",
+      "description": "Chinese label, plural (e.g. \"产品\")",
+      "x-prompt": {
+        "en": "Label in Chinese, plural",
+        "es": "Etiqueta en chino, plural"
+      },
+      "x-order": 7.05
     },
     "genderEs": {
       "type": "string",
@@ -101,6 +119,11 @@
       "type": "string",
       "maxLength": 160,
       "description": "The same sentence in Spanish"
+    },
+    "descriptionZh": {
+      "type": "string",
+      "maxLength": 160,
+      "description": "The same sentence in Chinese"
     },
     "fields": {
       "type": "array",
@@ -135,6 +158,15 @@
       },
       "default": [],
       "description": "Spanish labels as field=Etiqueta and field.value=Etiqueta"
+    },
+    "fieldLabelsZh": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_.-]*=.+$"
+      },
+      "default": [],
+      "description": "Chinese labels as field=标签 and field.value=标签"
     },
     "list": {
       "type": "string",
@@ -208,6 +240,15 @@
       "default": [],
       "description": "Spanish labels of the custom actions as id=Etiqueta (delete=Revocar)"
     },
+    "actionLabelsZh": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*=.+$"
+      },
+      "default": [],
+      "description": "Chinese labels of the custom actions as id=标签 (delete=撤销)"
+    },
     "endpoint": {
       "type": "string",
       "pattern": "^/[a-z0-9/-]+$",
@@ -263,7 +304,20 @@
         "add",
         "diamond",
         "collections",
-        "star"
+        "star",
+        "layers",
+        "hub",
+        "focus",
+        "carousel",
+        "deblur",
+        "tasks",
+        "chat",
+        "experience",
+        "schema",
+        "tray",
+        "assignment",
+        "shield",
+        "github"
       ],
       "default": "list",
       "description": "Icon of the entity in the sidebar, Omnisearch and the list header (Outlined icons of @mui/icons-material)",

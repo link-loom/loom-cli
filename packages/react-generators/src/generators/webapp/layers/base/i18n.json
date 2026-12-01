@@ -111,7 +111,8 @@
           "theme": "Theme",
           "languages": {
             "en": "English",
-            "es": "Español"
+            "es": "Español",
+            "zh": "中文"
           },
           "modes": {
             "light": "Light",
@@ -277,7 +278,8 @@
           "theme": "Tema",
           "languages": {
             "en": "English",
-            "es": "Español"
+            "es": "Español",
+            "zh": "中文"
           },
           "modes": {
             "light": "Claro",
@@ -329,6 +331,173 @@
       "title": "Esta página no está aquí",
       "description": "Puede que la dirección esté mal escrita o que la página se haya movido.",
       "action": "Ir al inicio"
+    }
+  },
+  "zh": {
+    "app": {
+      "name": "{name}",
+      "title": "{name}",
+      "description": "{description}"
+    },
+    "common": {
+      "loading": "加载中",
+      "noScript": "{name} 需要启用 JavaScript。"
+    },
+    "shell": {
+      "skipToContent": "跳到主要内容",
+      "openNavigation": "打开导航",
+      "mainNavigation": "主导航",
+      "location": "当前位置",
+      "collapseSidebar": "收起侧边栏",
+      "expandSidebar": "展开侧边栏"
+    },
+    "nav": {
+      "overview": "概览",
+      "advanced": "高级设置",
+      "groups": {
+        "settings": "设置"
+      }
+    },
+    "navbar": {
+      "create": "新建",
+      "quickAdd": {
+        "apiKey": "API 密钥",
+        "apiKeyHint": "让其他系统可以调用此应用",
+        "placeholder": "你的下一个快捷方式",
+        "placeholderHint": "在这里添加团队最常创建的内容"
+      }
+    },
+    "omnisearch": {
+      "search": "搜索",
+      "input": "向 AI 提问或搜索…",
+      "loading": "加载中…",
+      "noCommands": "没有匹配的命令。",
+      "noResults": "没有找到结果。",
+      "suggestions": "建议",
+      "navigation": "导航",
+      "commandCenter": "指挥中心",
+      "create": "新建“{query}”",
+      "navigate": "移动",
+      "select": "选择",
+      "close": "关闭"
+    },
+    "userMenu": {
+      "label": "你的账户",
+      "profile": "我的资料",
+      "security": "安全",
+      "settings": "设置",
+      "lock": "锁定屏幕",
+      "exit": "退出登录"
+    },
+    "footer": {
+      "label": "页脚链接"
+    },
+    "overview": {
+      "title": "概览",
+      "greeting": "你好，{firstName}",
+      "subtitle": "想从哪里开始？",
+      "cards": {
+        "manageApp": {
+          "description": "组织的身份信息、语言与主题，以及合同。"
+        },
+        "management": {
+          "description": "账户、安全以及所使用平台的一切。"
+        }
+      }
+    },
+    "account": {
+      "profile": {
+        "title": "我的资料"
+      },
+      "signOutEverywhere": {
+        "title": "在所有设备上退出",
+        "description": "结束你在所有打开 {name} 的浏览器和设备上的会话。",
+        "action": "在所有设备上退出"
+      }
+    },
+    "management": {
+      "title": "高级设置",
+      "subtitle": "你的账户、它的安全，以及你使用的其他平台。",
+      "sections": {
+        "manageApp": "组织身份、语言与主题，以及合同。",
+        "security": "创建、轮换和撤销其他系统调用 {name} 时使用的 API 密钥。"
+      }
+    },
+    "security": {
+      "title": "安全"
+    },
+    "manageApp": {
+      "title": "管理 {name}",
+      "subtitle": "你的组织在 {name} 中的常规设置。",
+      "identity": {
+        "title": "企业身份",
+        "card": "你的组织是谁，以及如何展示自己。",
+        "loading": "正在加载企业身份…",
+        "notFound": "找不到你的组织。",
+        "lastUpdated": "最后更新："
+      },
+      "locale": {
+        "title": "语言与主题",
+        "card": "界面语言，以及浅色或深色外观。",
+        "subtitle": "更改会立即生效，并保存在此浏览器中。",
+        "settings": {
+          "language": "语言",
+          "theme": "主题",
+          "languages": {
+            "en": "English",
+            "es": "Español",
+            "zh": "中文"
+          },
+          "modes": {
+            "light": "浅色",
+            "dark": "深色",
+            "system": "跟随设备"
+          }
+        }
+      },
+      "contracts": {
+        "title": "合同与条款",
+        "card": "查看并接受组织的协议。",
+        "loading": "正在加载合同…",
+        "listTitle": "合同与协议",
+        "listSubtitle": "与你的账户关联的所有合同和法律协议。"
+      }
+    },
+    "auth": {
+      "signin": {
+        "title": "登录",
+        "welcome": "欢迎回来",
+        "heroTitle": "你的全部运营，尽在一处。",
+        "heroSubtitle": "{description}"
+      },
+      "recoverPassword": {
+        "title": "找回密码"
+      },
+      "newPassword": {
+        "title": "新密码"
+      },
+      "lockScreen": {
+        "title": "已锁定"
+      },
+      "logout": {
+        "title": "已退出",
+        "texts": {
+          "farewellMessage": "再见",
+          "successMessage": "你已退出登录。",
+          "goBackText": "返回",
+          "signinText": "登录"
+        }
+      },
+      "callback": {
+        "title": "正在登录",
+        "entering": "正在为你登录…",
+        "notAdmitted": "你的账户还无法访问 {name}。请向你的组织申请邀请。"
+      }
+    },
+    "maintenance": {
+      "title": "此页面不存在",
+      "description": "地址可能有误，或页面已经移动。",
+      "action": "前往概览"
     }
   }
 }

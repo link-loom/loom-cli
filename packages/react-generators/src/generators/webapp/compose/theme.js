@@ -1,4 +1,4 @@
-import { TRANSPARENT, readableOn, shiftLightness } from '@link-loom/devkit';
+import { TRANSPARENT, hexToHsl, hslToHex, readableOn, shiftLightness } from '@link-loom/devkit';
 
 const BRAND_DARK_SHIFT = -0.07;
 
@@ -42,8 +42,43 @@ const DARK_NEUTRALS = Object.freeze({
   link: '#8fb0ff',
 });
 
+// Saturation and lightness of each dark neutral when they take the brand's hue: the steps of the dark palette of
+// docs.sommatic.ai, a dark that reads as the brand instead of grey.
+const TINTED_DARK_STEPS = Object.freeze({
+  background: [0.222, 0.071],
+  surface: [0.193, 0.112],
+  surfaceMuted: [0.191, 0.092],
+  surfaceSecondary: [0.158, 0.149],
+  hover: [0.155, 0.139],
+  selected: [0.227, 0.173],
+  border: [0.136, 0.173],
+  borderStrong: [0.125, 0.22],
+  textPrimary: [0.226, 0.939],
+  textSecondary: [0.111, 0.753],
+  textTertiary: [0.078, 0.6],
+  textDisabled: [0.097, 0.365],
+  link: [1, 0.82],
+});
+
+export const DARK_NEUTRAL_MODES = Object.freeze({ neutral: 'neutral', tinted: 'tinted' });
+
+/** The neutrals of the dark palette: `neutral` greys, or `tinted` with the hue of the brand colour. */
+export const darkNeutralsFor = (brand, mode = DARK_NEUTRAL_MODES.neutral) => {
+  if (mode !== DARK_NEUTRAL_MODES.tinted) {
+    return DARK_NEUTRALS;
+  }
+
+  const [hue] = hexToHsl(brand.primary);
+  return Object.fromEntries(
+    Object.entries(TINTED_DARK_STEPS).map(([key, [saturation, lightness]]) => [
+      key,
+      hslToHex([hue, saturation, lightness]),
+    ]),
+  );
+};
+
 /** The palettes `src/constants/theme.js` exports, in the shape @link-loom/react-shell's ThemeModeProvider reads. */
-export const themePalettes = (brand) => {
+export const themePalettes = (brand, { darkNeutrals } = {}) => {
   const headerInk = readableOn(brand.header);
   const light = {
     brandPrimary: brand.primary,
@@ -58,7 +93,14 @@ export const themePalettes = (brand) => {
     ...LIGHT_NEUTRALS,
   };
 
-  return { light, dark: { ...light, headerIcon: headerInk === '#ffffff' ? '#c9cfd8' : '#515d72', ...DARK_NEUTRALS } };
+  return {
+    light,
+    dark: {
+      ...light,
+      headerIcon: headerInk === '#ffffff' ? '#c9cfd8' : '#515d72',
+      ...darkNeutralsFor(brand, darkNeutrals),
+    },
+  };
 };
 
 /** Which logo files sit on the header: white artwork on a dark header, dark artwork on a light one. */
@@ -71,8 +113,8 @@ export const paletteLiteral = (palette) =>
     .join('\n')}\n}`;
 
 /** The source of `src/constants/theme.js`. `link-loom brand colors` rewrites the two palettes. */
-export const themeModule = ({ name, brand, stoneos }) => {
-  const { light, dark } = themePalettes(brand);
+export const themeModule = ({ name, brand, stoneos, darkNeutrals }) => {
+  const { light, dark } = themePalettes(brand, { darkNeutrals });
   const billing = stoneos
     ? `
 // Billing surfaces from @link-loom/cloud-sdk draw with the app's palette, passed through \`theme\`.
@@ -105,6 +147,12 @@ export const BILLING_THEME = {
 export const THEME_COLORS = ${paletteLiteral(light)};
 
 export const THEME_COLORS_DARK = ${paletteLiteral(dark)};
+
+// The palette as the CSS variables ThemeModeProvider writes (--ll-color-<key>): a component that paints with these
+// follows light and dark. THEME_COLORS is the light value only; the provider and the build read it.
+export const THEME_TOKENS = Object.fromEntries(
+  Object.keys(THEME_COLORS).map((key) => [key, \`var(--ll-color-\${key.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()})\`]),
+);
 
 // Status badge palette for the entity detail shell (positive / pending / negative).
 export const STATUS_BADGE_COLORS = {

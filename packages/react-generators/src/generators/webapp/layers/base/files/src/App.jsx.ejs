@@ -15,7 +15,7 @@ import { LocaleProvider, ThemeModeProvider } from "@link-loom/react-shell";
 import appConfig from "@app-config";
 import { DICTIONARIES } from "@i18n/index";
 import { THEME_COLORS, THEME_COLORS_DARK } from "@constants/theme";
-import { AuthRoutes, DomainRoutes<%= layers.signup ? ', SetupRoutes' : '' %> } from "@routes/index";
+import { AuthRoutes, DomainRoutes, RootRoutes<%= layers.signup ? ', SetupRoutes' : '' %> } from "@routes/index";
 import LayoutApp from "@layouts/LayoutApp";
 import LayoutMaintenance from "@layouts/LayoutMaintenance";
 import MaintenanceGeneralPage from "@pages/maintenance/MaintenanceGeneral.page";
@@ -38,7 +38,7 @@ function AppProviders() {
 <%_ } _%>
   return (
     <LocaleProvider dictionaries={DICTIONARIES} defaultLocale={appConfig.defaultLocale} storageKey={appConfig.storageKey}>
-      <ThemeModeProvider colors={THEME_COLORS} darkColors={THEME_COLORS_DARK} storageKey={appConfig.storageKey}>
+      <ThemeModeProvider colors={THEME_COLORS} darkColors={THEME_COLORS_DARK} storageKey={appConfig.storageKey}<% if (muiTheme === "material") { %> muiTheme="material"<% } %>>
 <%_ if (layers.commandCenter) { _%>
         <LocalizationProvider dateAdapter={AdapterLuxon}>
           <Toast position="top-right" offset={isCommandCenterOpen ? TOAST_OFFSET_BESIDE_COMMAND_CENTER : TOAST_OFFSET}>
@@ -68,6 +68,7 @@ const router = createBrowserRouter(
     <Route element={<AppProviders />}>
       <Route index element={<Navigate to={`${appConfig.basePath}/overview`} replace />} />
       {AuthRoutes()}
+      {RootRoutes()}
 <%_ if (layers.signup) { _%>
       {SetupRoutes()}
 <%_ } _%>

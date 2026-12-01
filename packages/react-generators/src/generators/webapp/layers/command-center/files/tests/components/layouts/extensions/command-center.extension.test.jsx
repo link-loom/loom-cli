@@ -10,6 +10,7 @@ jest.mock("@sommatic/react-sdk", () => ({
 }));
 jest.mock("@veripass/react-sdk", () => ({ useAuth: () => ({ user: null }) }));
 jest.mock("@link-loom/react-sdk", () => ({ useOmniSearchRegistry: () => ({ commands: [] }) }));
+jest.mock("@link-loom/react-shell", () => ({ useLocale: () => ({ locale: "en" }) }));
 
 describe("Command Center extension", () => {
   it("leaves the frame as it is while the Command Center is off", () => {

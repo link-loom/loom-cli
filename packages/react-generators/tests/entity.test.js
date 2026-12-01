@@ -74,7 +74,11 @@ describe('entity fields', () => {
       ['status', 'options', true, false],
     ]);
     expect(fields[0]).toMatchObject({ labelEn: 'Name', labelEs: 'Nombre', isTitle: true, required: true });
-    expect(fields[4].optionLabels).toEqual({ en: { a: 'A', b: 'B' }, es: { a: 'Uno', b: 'B' } });
+    expect(fields[4].optionLabels).toEqual({
+      en: { a: 'A', b: 'B' },
+      es: { a: 'Uno', b: 'B' },
+      zh: { a: 'A', b: 'B' },
+    });
   });
 
   it('refuses specs it cannot honour', () => {

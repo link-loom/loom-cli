@@ -503,7 +503,7 @@ describe('review', () => {
           locale="en"
           animate=${false}
           target="webapp"
-          prefill=${{ name: 'Acme Workspace', variant: 'client', description: '', descriptionEs: '', defaultLocale: 'en', signup: true, stoneos: true, commandCenter: true, brandMode: 'default', backendUrl: '', veripassUrl: '', veripassApiKey: '', loomCloudUrl: '', sommaticUrl: '' }}
+          prefill=${{ name: 'Acme Workspace', variant: 'client', description: '', descriptionEs: '', locales: ['en', 'es'], defaultLocale: 'en', signup: true, stoneos: true, commandCenter: true, brandMode: 'default', backendUrl: '', veripassUrl: '', veripassApiKey: '', loomCloudUrl: '', sommaticUrl: '' }}
           onExit=${() => {}}
         />`,
       );

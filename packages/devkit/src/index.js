@@ -31,7 +31,20 @@ export { secretsRule } from './check/rules/secrets.js';
 export { validateOptions } from './collection/validate.js';
 export { composePackageJson } from './collection/package-json.js';
 export { fetchGithubTarball } from './fetch/tarball.js';
-export { isHexColor, normalizeHex, shiftLightness, mixColors, contrastRatio, readableOn } from './brand/color.js';
+export {
+  isHexColor,
+  normalizeHex,
+  shiftLightness,
+  mixColors,
+  contrastRatio,
+  readableOn,
+  hexToHsl,
+  hslToHex,
+  hexToRgb,
+  rgbToHex,
+  rgbToHsl,
+  hslToRgb,
+} from './brand/color.js';
 export {
   BRAND_COLOR_KEYS,
   BRAND_MODES,

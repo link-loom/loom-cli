@@ -95,8 +95,8 @@ const currentArtwork = (tree, brand) => {
   };
 };
 
-const applyPalette = (tree, colors) => {
-  const { light, dark } = themePalettes(colors);
+const applyPalette = (tree, colors, darkNeutrals) => {
+  const { light, dark } = themePalettes(colors, { darkNeutrals });
   let theme = readRequired(tree, FILES.theme);
   theme = replaceValue(theme, { name: 'THEME_COLORS', value: paletteLiteral(light), file: FILES.theme });
   theme = replaceValue(theme, { name: 'THEME_COLORS_DARK', value: paletteLiteral(dark), file: FILES.theme });
@@ -144,6 +144,7 @@ export default async function brandGenerator(tree, options) {
   const packageJson = JSON.parse(readRequired(tree, FILES.packageJson));
   const brand = manifest.brand;
   const colors = options.action === 'colors' ? nextColors(options, brand.colors) : brand.colors;
+  const darkNeutrals = options.darkNeutrals ?? brand.darkNeutrals;
   const ownLogo = options.action === 'logo';
 
   if (ownLogo && !options.logo) {
@@ -159,7 +160,7 @@ export default async function brandGenerator(tree, options) {
     : currentArtwork(tree, brand);
 
   if (options.action === 'colors') {
-    applyPalette(tree, colors);
+    applyPalette(tree, colors, darkNeutrals);
   }
 
   const description = options.tagline ?? packageJson.description ?? '';
@@ -177,6 +178,7 @@ export default async function brandGenerator(tree, options) {
 
   const nextBrand = {
     colors,
+    ...(darkNeutrals ? { darkNeutrals } : {}),
     artwork: ownLogo ? 'custom' : brand.artwork,
     customMark: ownLogo ? Boolean(options.mark) : brand.customMark,
   };

@@ -46,5 +46,29 @@
         "allSetSubtitle": "Tu organización quedó configurada."
       }
     }
+  },
+  "zh": {
+    "auth": {
+      "signup": {
+        "title": "创建账户",
+        "welcome": "创建你的 {name} 账户",
+        "heroTitle": "欢迎使用 {name}",
+        "heroSubtitle": "{description}"
+      }
+    },
+    "setup": {
+      "title": "设置你的组织",
+      "steps": {
+        "hubSubtitle": "选择你想如何开始使用 {name}。",
+        "hubJoinTitle": "加入组织",
+        "hubJoinSubtitle": "只是看看？你之后可以创建自己的组织。",
+        "createTitle": "创建你的组织",
+        "createSubtitle": "我们会用这些信息设置你的工作区。",
+        "chooseTitle": "选择你的组织",
+        "chooseSubtitle": "选择你想加入的组织。",
+        "allSetTitle": "一切就绪",
+        "allSetSubtitle": "你的组织已准备好。"
+      }
+    }
   }
 }

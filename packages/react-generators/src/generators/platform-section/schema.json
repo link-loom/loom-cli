@@ -30,6 +30,11 @@
       "description": "Title in Spanish",
       "x-order": 4
     },
+    "titleZh": {
+      "type": "string",
+      "description": "Title in Chinese",
+      "x-order": 4.05
+    },
     "descriptionEn": {
       "type": "string",
       "minLength": 2,
@@ -40,6 +45,11 @@
       "type": "string",
       "description": "The same sentence in Spanish",
       "x-order": 6
+    },
+    "descriptionZh": {
+      "type": "string",
+      "description": "The same sentence in Chinese",
+      "x-order": 6.05
     },
     "to": {
       "type": "string",
@@ -82,7 +92,20 @@
         "add",
         "diamond",
         "collections",
-        "star"
+        "star",
+        "layers",
+        "hub",
+        "focus",
+        "carousel",
+        "deblur",
+        "tasks",
+        "chat",
+        "experience",
+        "schema",
+        "tray",
+        "assignment",
+        "shield",
+        "github"
       ],
       "default": "list",
       "description": "Icon of the card"

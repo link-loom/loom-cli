@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createTheme, ThemeProvider, useTheme } from "@mui/material/styles";
 import { useOmniSearchRegistry } from "@link-loom/react-sdk";
+import { useLocale } from "@link-loom/react-shell";
 import { useAuth } from "@veripass/react-sdk";
 import {
   CognitiveInfrastructureLLMProviderService,
@@ -78,6 +79,7 @@ function TaskNavigation() {
 export default function CommandCenterExtension({ children }) {
   const { user } = useAuth();
   const { commands } = useOmniSearchRegistry();
+  const { locale } = useLocale();
   const executionService = useMemo(() => new ConversationExecutionService(), []);
   const taskService = useMemo(() => new WorkManagementTaskService(), []);
 
@@ -94,6 +96,7 @@ export default function CommandCenterExtension({ children }) {
       llmProviderService={CognitiveInfrastructureLLMProviderService}
       taskService={taskService}
       currentUser={user}
+      locale={locale}
     >
       <PageCompanion />
       {children}

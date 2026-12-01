@@ -16,11 +16,15 @@ describe("Advanced settings", () => {
   });
 <%_ if (layers.stoneos) { _%>
 
-  it("adds a card per visible platform, named by what it gives", () => {
+  it("adds a card per other platform, named by what it gives, and none for the app itself", () => {
     renderWithProviders(<ManagementHomeComponent />);
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
-    expect(screen.getByRole("link", { name: /Intelligence/ })).toHaveAttribute("href", `${appConfig.basePath}/platforms/sommatic`);
-    expect(screen.getAllByRole("link").length).toBeGreaterThanOrEqual(appConfig.stoneos.platforms.length);
+    expect(screen.getByRole("link", { name: /^Identity/ })).toHaveAttribute("href", `${appConfig.basePath}/platforms/veripass`);
+    expect(hrefs).not.toContain(`${appConfig.basePath}/platforms/${appConfig.slug}`);
+    expect(hrefs.length).toBeGreaterThanOrEqual(
+      appConfig.stoneos.platforms.filter((platform) => platform !== appConfig.slug).length
+    );
   });
 
   it("speaks Spanish when the person does", () => {

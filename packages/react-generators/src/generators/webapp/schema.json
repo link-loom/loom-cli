@@ -64,7 +64,24 @@
         "en": "Description in Spanish",
         "es": "Descripción en español"
       },
-      "x-order": 4.5
+      "x-order": 4.5,
+      "x-when": {
+        "locales": { "includes": "es" }
+      }
+    },
+    "descriptionZh": {
+      "type": "string",
+      "maxLength": 160,
+      "default": "",
+      "description": "The same sentence written natively in Simplified Chinese (zh-CN): the Chinese dictionary's description and sign-in subtitle. Without it the Chinese copy repeats the English one, with a warning",
+      "x-prompt": {
+        "en": "Description in Chinese",
+        "es": "Descripción en chino"
+      },
+      "x-order": 4.55,
+      "x-when": {
+        "locales": { "includes": "zh" }
+      }
     },
     "directory": {
       "type": "string",
@@ -72,9 +89,9 @@
     },
     "defaultLocale": {
       "type": "string",
-      "enum": ["en", "es"],
+      "enum": ["en", "es", "zh"],
       "default": "en",
-      "description": "Language the app opens in until the person picks one",
+      "description": "Language the app opens in until the person picks one (one of `locales`)",
       "x-prompt": {
         "en": "Default language",
         "es": "Idioma por defecto"
@@ -83,12 +100,31 @@
       "x-enum-labels": {
         "en": {
           "en": "English",
-          "es": "Spanish"
+          "es": "Spanish",
+          "zh": "Chinese"
         },
         "es": {
           "en": "Inglés",
-          "es": "Español"
+          "es": "Español",
+          "zh": "Chino"
         }
+      }
+    },
+    "locales": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["en", "es", "zh"] },
+      "uniqueItems": true,
+      "minItems": 1,
+      "default": ["en", "es"],
+      "description": "Languages the app ships, one dictionary each (src/i18n/<locale>.js). English is always one of them; zh is Simplified Chinese (zh-CN)",
+      "x-prompt": {
+        "en": "Languages",
+        "es": "Idiomas"
+      },
+      "x-order": 4.2,
+      "x-enum-labels": {
+        "en": { "en": "English", "es": "Spanish", "zh": "Chinese (Simplified)" },
+        "es": { "en": "Inglés", "es": "Español", "zh": "Chino (simplificado)" }
       }
     },
     "signup": {
@@ -220,6 +256,26 @@
       "type": "string",
       "pattern": "^transparent$|^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
       "description": "Footer background (transparent by default)"
+    },
+    "darkNeutrals": {
+      "type": "string",
+      "enum": ["neutral", "tinted"],
+      "default": "neutral",
+      "description": "Neutrals of the dark theme: `neutral` greys, or `tinted` with the hue of the brand colour (a dark that reads as the brand instead of grey)",
+      "x-enum-labels": {
+        "en": { "neutral": "Neutral greys", "tinted": "Tinted with the brand" },
+        "es": { "neutral": "Grises neutros", "tinted": "Teñidos con la marca" }
+      }
+    },
+    "muiTheme": {
+      "type": "string",
+      "enum": ["shell", "material"],
+      "default": "shell",
+      "description": "The MUI theme of the screens: `shell` (the Link Loom scale and the brand colour) or `material` (MUI's own, for screens carried from an app that never set a theme; light and dark grounds still follow the app)",
+      "x-enum-labels": {
+        "en": { "shell": "Link Loom", "material": "MUI's own" },
+        "es": { "shell": "Link Loom", "material": "El propio de MUI" }
+      }
     },
     "logo": {
       "type": "string",
