@@ -16,6 +16,7 @@ const BOOLEAN_FLAGS = new Set([
   'check',
   'offline',
   'ai',
+  'keepOwnPages',
 ]);
 
 const SHORT_FLAGS = Object.freeze({ i: 'interactive', h: 'help', v: 'version', y: 'yes' });

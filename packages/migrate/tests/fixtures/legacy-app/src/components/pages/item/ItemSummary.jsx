@@ -1,5 +1,6 @@
 import { InventoryItemService } from '@services';
 import { THEME_COLORS } from '@constants/theme';
+import './item-summary.css';
 
 export default function ItemSummary() {
   const service = new InventoryItemService();

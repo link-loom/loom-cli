@@ -26,6 +26,191 @@ const finished = () => {
 };
 
 describe('migrate analyze', () => {
+  it('follows routes a function returns, into the file that defines it', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-routes-'));
+    const write = (file, content) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content);
+    };
+    write('package.json', JSON.stringify({ name: 'routed-app', dependencies: { 'react-router-dom': '7.0.0' } }));
+    write('src/main.jsx', 'import App from "./App";\nexport default App;\n');
+    write(
+      'src/App.jsx',
+      [
+        'import { Routes, Route } from "react-router-dom";',
+        'import ClientRoutes from "./routes/client.routes";',
+        '',
+        'export default function App() {',
+        '  const clientRoutes = ClientRoutes();',
+        '  return <Routes>{clientRoutes}</Routes>;',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    write(
+      'src/routes/client.routes.jsx',
+      [
+        'import { Navigate, Route } from "react-router-dom";',
+        'import ReportRoutes from "./report.routes";',
+        'import Home from "../pages/Home.page";',
+        'import Support from "../pages/Support.page";',
+        'import Hub from "../pages/Hub.page";',
+        '',
+        'const ClientRoutes = () => (',
+        '  <Route path="/client">',
+        '    <Route path="home" element={<Home />} />',
+        '    <Route path="support" element={<Support />}>',
+        '      <Route index element={<Navigate to="hub" replace />} />',
+        '      <Route path="hub" element={<Hub />} />',
+        '    </Route>',
+        '    {ReportRoutes()}',
+        '  </Route>',
+        ');',
+        'export default ClientRoutes;',
+        '',
+      ].join('\n'),
+    );
+    write(
+      'src/routes/report.routes.jsx',
+      [
+        'import { Route } from "react-router-dom";',
+        'import Reports from "../pages/Reports.page";',
+        '',
+        'const ReportRoutes = () => <Route path="report" element={<Reports />} />;',
+        'export default ReportRoutes;',
+        '',
+      ].join('\n'),
+    );
+    write('src/pages/Home.page.jsx', 'export default function Home() {\n  return null;\n}\n');
+    write(
+      'src/pages/Support.page.jsx',
+      'import { Outlet } from "react-router-dom";\nexport default function Support() {\n  return <Outlet />;\n}\n',
+    );
+    write('src/pages/Hub.page.jsx', 'export default function Hub() {\n  return null;\n}\n');
+    write('src/pages/Reports.page.jsx', 'export default function Reports() {\n  return null;\n}\n');
+
+    const { inventory } = analyzeRepo(root);
+
+    expect(inventory.routes.map((route) => [route.path, route.file])).toEqual([
+      ['/client/home', 'src/pages/Home.page.jsx'],
+      ['/client/support/hub', 'src/pages/Hub.page.jsx'],
+      ['/client/report', 'src/pages/Reports.page.jsx'],
+    ]);
+    expect(inventory.routes[1].parent).toEqual({
+      path: '/client/support',
+      file: 'src/pages/Support.page.jsx',
+      index: 'hub',
+    });
+  });
+
+  it("keeps the app's own maintenance page with keepOwnPages", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-own-pages-'));
+    const write = (file, content) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content);
+    };
+    write('package.json', JSON.stringify({ name: 'own-pages-app', dependencies: { 'react-router-dom': '7.0.0' } }));
+    write('src/main.jsx', 'import App from "./App";\nexport default App;\n');
+    write(
+      'src/App.jsx',
+      [
+        'import { Routes, Route } from "react-router-dom";',
+        'import Maintenance from "./pages/maintenance/Maintenance.page";',
+        '',
+        'export default function App() {',
+        '  return (',
+        '    <Routes>',
+        '      <Route path="/client/maintenance" element={<Maintenance />} />',
+        '    </Routes>',
+        '  );',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    write('src/pages/maintenance/Maintenance.page.jsx', 'export default function Maintenance() {\n  return null;\n}\n');
+    const page = (options) =>
+      analyzeRepo(root, options).decisions.files.find(
+        (decision) => decision.file === 'src/pages/maintenance/Maintenance.page.jsx',
+      );
+
+    expect(page()).toMatchObject({ action: 'discard' });
+    expect(page({ keepOwnPages: true })).toMatchObject({ action: 'move', kind: 'page' });
+    expect(analyzeRepo(root, { keepOwnPages: true }).decisions.links).toEqual({});
+  });
+
+  it("keeps MUI's own theme for an app whose frame never set one", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-mui-'));
+    const write = (file, content) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content);
+    };
+    write(
+      'package.json',
+      JSON.stringify({ name: 'mui-app', dependencies: { 'react-router-dom': '7.0.0', '@mui/material': '6.0.0' } }),
+    );
+    write('src/main.jsx', 'import App from "./App";\nexport default App;\n');
+    const app = (frame) =>
+      `import { Routes, Route } from "react-router-dom";\nimport { ThemeProvider } from "@mui/material";\n\nexport default function App() {\n  return ${frame};\n}\n`;
+
+    write('src/App.jsx', app('<Routes><Route path="/" element={null} /></Routes>'));
+    expect(analyzeRepo(root).decisions.project.muiTheme).toBe('material');
+
+    write(
+      'src/App.jsx',
+      app('<ThemeProvider theme={{}}><Routes><Route path="/" element={null} /></Routes></ThemeProvider>'),
+    );
+    expect(analyzeRepo(root).decisions.project.muiTheme).toBeUndefined();
+  });
+
+  it("keeps the old frame's route gates: their routes remember them and their file is carried", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-guard-'));
+    const write = (file, content) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), content);
+    };
+    write('package.json', JSON.stringify({ name: 'guarded-app', dependencies: { 'react-router-dom': '7.0.0' } }));
+    write('src/main.jsx', 'import App from "./App";\nexport default App;\n');
+    write(
+      'src/App.jsx',
+      [
+        'import { Routes, Route } from "react-router-dom";',
+        'import LayoutBusiness from "./layouts/LayoutBusiness";',
+        'import AdminRoute from "./components/layouts/auth/AdminRoute";',
+        'import Users from "./pages/Users.page";',
+        '',
+        'export default function App() {',
+        '  return (',
+        '    <Routes>',
+        '      <Route path="/client" element={<LayoutBusiness />}>',
+        '        <Route path="admin" element={<AdminRoute />}>',
+        '          <Route path="users" element={<Users />} />',
+        '        </Route>',
+        '      </Route>',
+        '    </Routes>',
+        '  );',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    const outlet =
+      'import { Outlet } from "react-router-dom";\nexport default function Frame() {\n  return <Outlet />;\n}\n';
+    write('src/layouts/LayoutBusiness.jsx', outlet);
+    write('src/components/layouts/auth/AdminRoute.jsx', outlet);
+    write('src/pages/Users.page.jsx', 'export default function Users() {\n  return null;\n}\n');
+
+    const { decisions } = analyzeRepo(root);
+
+    expect(decisions.routes).toEqual([
+      expect.objectContaining({
+        path: '/client/admin/users',
+        guard: { file: 'src/components/layouts/auth/AdminRoute.jsx' },
+      }),
+    ]);
+    const byFile = Object.fromEntries(decisions.files.map((decision) => [decision.file, decision]));
+    expect(byFile['src/components/layouts/auth/AdminRoute.jsx']).toMatchObject({ action: 'move' });
+    expect(byFile['src/layouts/LayoutBusiness.jsx']).toMatchObject({ action: 'discard' });
+  });
+
   it('reads the routes, the files in use, the texts, the sidebar and the brand', () => {
     const { inventory, decisions } = analyzeRepo(LEGACY);
     const byFile = Object.fromEntries(decisions.files.map((decision) => [decision.file, decision]));
@@ -72,18 +257,31 @@ describe('migrate apply', () => {
     const read = (file) => fs.readFileSync(path.join(out, file), 'utf8');
 
     const page = read('src/pages/item/ItemInventoryItems.page.jsx');
-    expect(page).toContain('usePageMeta({ title: copy.item.inventoryItems.items });');
+    expect(page).toContain(
+      'usePageMeta({ title: copy.item.inventoryItems.items, breadcrumb: [{ label: copy.item.inventoryItems.items }] });',
+    );
     expect(page).not.toContain('useEffect');
-    expect(page).toContain('const isAdmin = true;');
-    expect(page).not.toContain('useOutletContext');
-    expect(page).toContain('import ItemSummary from "@components/pages/item/item-summary/ItemSummary.component";');
+    // The page still reads isAdmin from the outlet context, which the new frame gives as the old one did.
+    expect(page).toContain('const { isAdmin } = useOutletContext();');
+    expect(read('src/layouts/LayoutApp.jsx')).toContain('<LegacyFrameOutlet />');
+    expect(read('src/components/layouts/legacy-frame/LegacyFrameOutlet.component.jsx')).toContain('isAdmin: true,');
+    expect(page).toContain('import ItemSummary from "@components/pages/item/ItemSummary.component";');
 
-    const summary = read('src/components/pages/item/item-summary/ItemSummary.component.jsx');
+    const summary = read('src/components/pages/item/ItemSummary.component.jsx');
     expect(summary).toContain('<h2>{copy.item.itemSummary.everyItem}</h2>');
     expect(summary).toContain('borderColor: LEGACY_COLORS.hex838790');
     expect(summary).toContain('import InventoryItemService from "@services/inventory/item/inventory-item.service";');
     expect(read('src/i18n/es.js')).toContain('everyItem: "Todos los ítems",');
-    expect(read('src/constants/theme.js')).toContain("brandBeige: '#fef2e6'");
+    expect(read('src/constants/theme.js')).toContain('brandBeige: LEGACY_COLORS.hexfef2e6');
+    expect(read('src/constants/theme.js')).toContain('hexfef2e6: "var(--ll-legacy-hexfef2e6)"');
+    expect(read('src/styles/legacy-colors.css')).toMatch(/:root \{[\s\S]*--ll-legacy-hexfef2e6: #fef2e6;/);
+    // The whole legacy public folder comes along, but not the old theme's vendor folders.
+    expect(fs.existsSync(path.join(out, 'public/images/catalog/card.svg'))).toBe(true);
+    // What the legacy repo ignored stays ignored (its real env files).
+    expect(read('.gitignore')).toContain('.env.production');
+    expect(fs.existsSync(path.join(out, 'public/assets/libs/vendor/vendor.css'))).toBe(false);
+    expect(read('src/styles/legacy-colors.css')).toContain('[data-bs-theme="dark"]');
+    expect(read('src/styles/index.css')).toContain('@import "./legacy-colors.css";');
     expect(read('src/routes/domains/item/item-inventory-items.routes.jsx')).toContain(
       '<Route path="item" element={<ItemInventoryItemsPage />} />',
     );
@@ -91,8 +289,10 @@ describe('migrate apply', () => {
       '{ id: "items", kind: "link", labelKey: "nav.items", icon: "category", to: "/item", sectionKey: "nav.sections.items" }',
     );
     expect(read('src/i18n/es.js')).toContain('items: "Gestión",');
-    expect(fs.existsSync(path.join(out, 'public/assets/images/item.svg'))).toBe(true);
-    expect(fs.existsSync(path.join(out, 'tests/components/pages/item/item-summary/ItemSummary.test.jsx'))).toBe(true);
+    expect(fs.existsSync(path.join(out, 'public/images/catalog/card.svg'))).toBe(true);
+    expect(fs.existsSync(path.join(out, 'public/assets/libs/vendor/vendor.css'))).toBe(false);
+    expect(fs.existsSync(path.join(out, 'tests/components/pages/item/ItemSummary.test.jsx'))).toBe(true);
+    expect(fs.existsSync(path.join(out, 'src/components/pages/item/item-summary.css'))).toBe(true);
     expect(read('MIGRATION.md')).toContain('LEGACY_COLORS');
     expect(fs.readFileSync(path.join(LEGACY, 'src/components/pages/item/ItemSummary.jsx'), 'utf8')).toBe(before);
 
@@ -150,4 +350,59 @@ describe('migrate apply, before building', () => {
 
     expect(outcome.pending).toEqual(expect.arrayContaining([expect.stringContaining('no text at offset 1')]));
   }, 30000);
+});
+
+describe('migrate apply with replaces', () => {
+  it("keeps the legacy page over the new project's own at the same place", async () => {
+    const decisions = finished();
+    const page = decisions.files.find((decision) => decision.file === 'src/pages/inventory/InventoryItems.jsx');
+    Object.assign(page, { domain: 'maintenance', name: 'General', replaces: true });
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-replaces-'));
+    fs.rmSync(out, { recursive: true });
+
+    await applyMigration({ decisions, outDir: out, install: false });
+
+    expect(fs.readFileSync(path.join(out, 'src/pages/maintenance/MaintenanceGeneral.page.jsx'), 'utf8')).toContain(
+      'export default function InventoryItems',
+    );
+    // The new project already routes its maintenance page: the legacy one takes those routes, no module of its own.
+    expect(fs.existsSync(path.join(out, 'src/routes/domains/maintenance'))).toBe(false);
+    // The template's maintenance component only served its page: it goes with it, and its test.
+    expect(fs.existsSync(path.join(out, 'src/components/pages/maintenance/MaintenanceGeneral.component.jsx'))).toBe(
+      false,
+    );
+    expect(fs.existsSync(path.join(out, 'tests/components/pages/maintenance/MaintenanceGeneral.test.jsx'))).toBe(false);
+    const root = path.join(out, 'src/routes/root');
+    expect(fs.existsSync(root) && fs.readdirSync(root).some((file) => /maintenance/.test(file))).toBe(false);
+  });
+});
+
+describe('migrate apply with the legacy lockfile', () => {
+  it("keeps the kit's peers at the versions the legacy app ran", async () => {
+    const source = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-peers-src-'));
+    fs.cpSync(LEGACY, source, { recursive: true });
+    fs.writeFileSync(
+      path.join(source, 'package-lock.json'),
+      JSON.stringify({
+        packages: {
+          'node_modules/@link-loom/react-sdk': {
+            version: '1.1.80',
+            peerDependencies: { '@mui/x-data-grid': '^7.17.0 || ^8.0.0', 'left-pad': '*' },
+            peerDependenciesMeta: { 'left-pad': { optional: true } },
+          },
+          'node_modules/@mui/x-data-grid': { version: '7.29.12' },
+          'node_modules/left-pad': { version: '1.3.0' },
+        },
+      }),
+    );
+    const decisions = { ...finished(), source };
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-peers-'));
+    fs.rmSync(out, { recursive: true });
+
+    await applyMigration({ decisions, outDir: out, install: false });
+
+    const { dependencies } = JSON.parse(fs.readFileSync(path.join(out, 'package.json'), 'utf8'));
+    expect(dependencies['@mui/x-data-grid']).toBe('7.29.12');
+    expect(dependencies['left-pad']).toBeUndefined();
+  });
 });

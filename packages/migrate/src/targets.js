@@ -36,6 +36,15 @@ export const targetOf = (decision, source = '') => {
       break;
   }
 
+  if (decision.folder) {
+    // Kept in its own folders (under src/components): a component gains the .component suffix, any other file
+    // (styles, helpers, constants beside it) keeps its name.
+    const base = path.basename(decision.file);
+    const component = extensionOf(decision.file, source) === '.jsx' && !/\.(component|sommatic)\.jsx$/.test(base);
+    const fileName = component ? `${base.replace(/\.(component\.)?jsx?$/, '')}.component.jsx` : base;
+    return `src/components/${decision.folder}/${fileName}`;
+  }
+
   if (decision.role === 'utils') {
     return `src/utils/${kebabCase(name)}.utils.js`;
   }

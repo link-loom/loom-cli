@@ -16,6 +16,8 @@ export const MIGRATE_HELP = `Usage: link-loom migrate <action> [flags]   (tempor
 
   analyze <repo>                         Reads the legacy app (never writes to it) and writes ${DECISIONS_FILE}, a draft
                                          of every decision. --out <file> names the draft. --json adds the inventory.
+                                         --keep-own-pages keeps the app's own sign-in, account and maintenance pages
+                                         (mark each \`replaces\` where it lands on the new project's page).
   apply --decisions <file> --out <dir>   Builds the new project in a new folder from the finished decisions, installs it
                                          and runs finish. --dry-run answers the plan and writes nothing; --no-install
                                          stops before installing (run finish after npm install).
@@ -95,7 +97,9 @@ export const runMigrate = async ({
       });
     }
 
-    const { inventory, decisions } = analyzeRepo(path.resolve(cwd, repo));
+    const { inventory, decisions } = analyzeRepo(path.resolve(cwd, repo), {
+      keepOwnPages: Boolean(global.keepOwnPages ?? input.keepOwnPages),
+    });
     const decisionsFile = input.out || DECISIONS_FILE;
     if (!global.dryRun) {
       fs.writeFileSync(path.resolve(cwd, decisionsFile), stringifyJson(decisions));

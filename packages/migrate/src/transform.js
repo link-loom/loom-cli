@@ -36,18 +36,17 @@ const removeStatement = (edited, source, node) => {
 };
 
 /**
- * The legacy layout handed pages `{ setPageName, isAdmin }` through the router's outlet context; the new frame has
- * no outlet context. `setPageName(x)` becomes `usePageMeta({ title: x })` at the top of the component, `isAdmin`
- * keeps its legacy value (always true), and anything else the context gave is reported.
+ * The legacy layout handed pages `{ setPageName, … }` through the router's outlet context. The page name moves to
+ * the new frame's page meta: `setPageName(x)` becomes `usePageMeta({ title: x, breadcrumb: [{ label: x }] })` at the
+ * top of the component. The rest is still read from the outlet context, which the new frame gives (useLegacyFrame).
  */
-export const rewriteOutletContext = (source, file) => {
+export const rewriteOutletContext = (source, file, frameNames = null) => {
   const ast = parseSource(source, file);
   if (!ast || !source.includes('useOutletContext')) {
     return { source, notes: [] };
   }
 
   const edited = new MagicString(source);
-  const notes = [];
   let pageTitle = null;
   let insertAt = null;
 
@@ -61,18 +60,27 @@ export const rewriteOutletContext = (source, file) => {
       node.id.type === 'ObjectPattern'
         ? node.id.properties.map((property) => property.value?.name ?? property.key?.name)
         : [];
+    // Only the page name changes hands (it becomes usePageMeta); every other name is still read from the outlet
+    // context, which the new frame gives as the old one did (useLegacyFrame) or a carried layout page passes.
+    const rewritten = (name) => name === 'setPageName' && (!frameNames || frameNames.includes(name));
+    if (!names.some(rewritten)) return;
     const declaration = parent;
-    const replacements = names
-      .filter((name) => name !== 'setPageName')
-      .map((name) => {
-        if (name === 'isAdmin') return 'const isAdmin = true;';
-        notes.push(`${file}: the outlet context gave \`${name}\`, which the new frame does not; it is undefined now`);
-        return `const ${name} = undefined;`;
-      });
+    const kept = node.id.properties.filter((property) => !rewritten(property.value?.name ?? property.key?.name));
     insertAt = declaration.start;
-    edited.overwrite(declaration.start, declaration.end, replacements.join('\n  '));
-    if (!replacements.length) removeStatement(edited, source, declaration);
+    if (!kept.length) {
+      removeStatement(edited, source, declaration);
+      return;
+    }
+    edited.overwrite(
+      declaration.start,
+      declaration.end,
+      `const { ${kept.map((property) => source.slice(property.start, property.end)).join(', ')} } = useOutletContext();`,
+    );
   });
+
+  // A component that gets `setPageName` some other way (an outlet context it holds whole and passes on) keeps calling
+  // it: the new frame's outlet context still gives it (useLegacyFrame).
+  if (insertAt === null) return { source, notes: [] };
 
   // `useEffect(() => { setPageName(x); }, [])`: an effect that only named the page goes away with it.
   const onlyNamesThePage = (effect) => {
@@ -103,13 +111,18 @@ export const rewriteOutletContext = (source, file) => {
     else edited.overwrite(node.start, node.end, 'undefined');
   });
 
-  if (pageTitle && insertAt !== null) {
-    edited.appendLeft(insertAt, `usePageMeta({ title: ${pageTitle} });\n  `);
+  if (pageTitle) {
+    // The old frame showed the page name in the navbar too: the title and a one-crumb trail.
+    edited.appendLeft(insertAt, `usePageMeta({ title: ${pageTitle}, breadcrumb: [{ label: ${pageTitle} }] });\n  `);
   }
 
   let result = edited.toString();
+  // The import goes only when nothing reads the outlet any more (a carried layout's names may still).
+  const stillReads = /\buseOutletContext\s*\(/.test(result);
   result = result.replace(
-    /(import\s*\{[^}]*?)\s*\buseOutletContext\b,?\s*([^}]*\}\s*from\s*['"]react-router-dom['"];?)/,
+    stillReads
+      ? /(?!)/
+      : /(import\s*\{[^}]*?)\s*\buseOutletContext\b,?\s*([^}]*\}\s*from\s*['"]react-router-dom['"];?)/,
     (match, head, tail) => {
       const names = `${head} ${tail}`
         .replace(/import\s*\{|\}\s*from[\s\S]*/g, '')
@@ -137,7 +150,7 @@ export const rewriteOutletContext = (source, file) => {
       : `import { usePageMeta } from "@link-loom/react-sdk";\n${result}`;
   }
 
-  return { source: result.replace(/^\s*\n/, ''), notes };
+  return { source: result.replace(/^\s*\n/, ''), notes: [] };
 };
 
 /**
@@ -169,6 +182,11 @@ export const rewriteImports = (source, file, { targetOf, exportsDefault }) => {
 
     if (typeof resolved === 'string') {
       edited.overwrite(statement.source.start, statement.source.end, `"${specifierOf(resolved)}"`);
+      continue;
+    }
+
+    if (typeof resolved.package === 'string') {
+      edited.overwrite(statement.source.start, statement.source.end, `"${resolved.package}"`);
       continue;
     }
 

@@ -52,6 +52,27 @@ export const mergeTheme = (current, legacy) => {
   return { source: merged, notes };
 };
 
+const HEX_LITERAL = /^["']#[0-9a-fA-F]{3,8}["']$/;
+
+/**
+ * The light palette keeps the legacy app's own colours: every THEME_COLORS key both themes have takes the legacy
+ * hex (the pages were drawn with it). Keys only the new project has, and the dark palette, stay as generated.
+ */
+export const withLegacyPalette = (current, legacy) => {
+  const legacyPalette = objectEntriesOf(legacy, 'THEME_COLORS');
+  const block = /export const THEME_COLORS = \{\n([\s\S]*?)\n\};/.exec(current);
+  if (!legacyPalette || !block) return { source: current, kept: [] };
+  const kept = [];
+  const body = block[1].replace(/^(\s*)(\w+): (["']#[0-9a-fA-F]{3,8}["']),/gm, (line, indent, key, value) => {
+    const legacyValue = legacyPalette[key];
+    if (!legacyValue || !HEX_LITERAL.test(legacyValue) || legacyValue.toLowerCase() === value.toLowerCase())
+      return line;
+    kept.push(key);
+    return `${indent}${key}: "${legacyValue.slice(1, -1)}",`;
+  });
+  return { source: current.replace(block[0], `export const THEME_COLORS = {\n${body}\n};`), kept };
+};
+
 /** The properties of `export const <name> = { … }` as source text, by key. */
 const objectEntriesOf = (source, name) => {
   const ast = parseSource(source, 'theme.js');

@@ -30,6 +30,25 @@
         "type": "object",
         "required": ["path", "file"],
         "properties": {
+          "guard": {
+            "type": "object",
+            "description": "A gate of the old frame this route renders under (an admin-only layout): carried, and the route module wraps the page in it",
+            "required": ["file"],
+            "properties": { "file": { "type": "string" } }
+          },
+          "parent": {
+            "type": "object",
+            "description": "The carried layout page this route renders inside (its own <Outlet>), not the app frame",
+            "required": ["path", "file"],
+            "properties": {
+              "path": { "type": "string" },
+              "file": { "type": "string" },
+              "index": {
+                "type": "string",
+                "description": "Where the layout's own path redirects (an index <Navigate>)"
+              }
+            }
+          },
           "path": { "type": "string" },
           "file": { "type": "string" },
           "layout": { "type": ["string", "null"] }
@@ -65,7 +84,16 @@
             "description": "Entity in kebab-case, for services and list/record components"
           },
           "name": { "type": "string", "description": "The file's new name (PascalCase for pages and components)" },
-          "base": { "type": "boolean", "description": "The legacy BaseApi class (kind service)" }
+          "base": { "type": "boolean", "description": "The legacy BaseApi class (kind service)" },
+          "replaces": {
+            "type": "boolean",
+            "description": "Take the place of the new project's own file at the same target (keep the legacy page or component over the template's)"
+          },
+          "folder": {
+            "type": "string",
+            "pattern": "^[a-z0-9][\\w.-]*(/[\\w.-]+)*$",
+            "description": "Keep the file in this folder under src/components (pages/<domain>/<its sub-folders>), with its own name: a faithful copy of a component tree. Without it, the file goes to the standard place of its kind and role"
+          }
         }
       }
     },
@@ -81,6 +109,7 @@
           "to": { "type": "string", "description": "Legacy full path (e.g. /admin/item/management)" },
           "labelEn": { "type": "string" },
           "labelEs": { "type": "string", "description": "Spanish label (neutral, with \"tú\")" },
+          "labelZh": { "type": "string", "description": "Chinese label (zh-CN), when project.locales includes zh" },
           "icon": {
             "type": "string",
             "description": "A key of the icon catalog (npx link-loom schema nav-item); empty for the default"
@@ -91,20 +120,27 @@
           },
           "sectionEn": { "type": "string", "description": "Section title printed above the row or its group" },
           "sectionEs": { "type": "string" },
+          "sectionZh": { "type": "string" },
           "group": {
             "type": "string",
             "description": "Id of the group (a collapsible title with links) this row belongs to"
           },
           "groupEn": { "type": "string" },
           "groupEs": { "type": "string" },
+          "groupZh": { "type": "string" },
           "groupIcon": { "type": "string" },
           "skip": { "type": "boolean", "description": "Leave the row out" }
         }
       }
     },
+    "outletContext": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "What the old frame gave its pages through <Outlet context>: the only names apply replaces (setPageName becomes usePageMeta, isAdmin true, the rest undefined). Names a carried layout page passes are left as they are"
+    },
     "texts": {
       "type": "array",
-      "description": "Every text the carried code writes for people: JSX text and literals, text attributes, labels of object literals (columns, tabs, tiles) and notices. Each needs its key, English and Spanish to move into src/i18n; a text without them stays written in the code. Two texts may share a key only with the same words.",
+      "description": "Every text the carried code writes for people: JSX text and literals, text attributes, labels of object literals (columns, tabs, tiles) and notices. Each needs its key and a text in every language of project.locales (English and Spanish by default) to move into src/i18n; a text without them stays written in the code. Two texts may share a key only with the same words.",
       "items": {
         "type": "object",
         "required": ["file", "start", "text"],
@@ -122,7 +158,11 @@
             "description": "Dotted dictionary key"
           },
           "en": { "type": "string" },
-          "es": { "type": "string", "description": "Spanish, written natively (neutral, with \"tú\")" }
+          "es": { "type": "string", "description": "Spanish, written natively (neutral, with \"tú\")" },
+          "zh": {
+            "type": "string",
+            "description": "Simplified Chinese (zh-CN), written natively; needed when project.locales includes zh"
+          }
         }
       }
     },

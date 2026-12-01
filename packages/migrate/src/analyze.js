@@ -53,46 +53,153 @@ const definitionOf = (repo, file, name, depth = 0) => {
   return found;
 };
 
-/** The route tree of the file that holds `<Routes>`, flattened to full paths with the file each one renders. */
+/** The function a JSX expression mounts routes from: `{X()}`, or `{x}` where `const x = X()` in the same file. */
+const routeFunctionOf = (repo, file, expression) => {
+  if (expression?.type === 'CallExpression' && expression.callee?.type === 'Identifier') return expression.callee.name;
+  if (expression?.type !== 'Identifier') return null;
+  let callee = null;
+  walkAst(repo.ast(file), (node) => {
+    if (
+      !callee &&
+      node.type === 'VariableDeclarator' &&
+      node.id?.name === expression.name &&
+      node.init?.type === 'CallExpression' &&
+      node.init.callee?.type === 'Identifier'
+    ) {
+      callee = node.init.callee.name;
+    }
+  });
+  return callee;
+};
+
+/**
+ * The route tree of the file that holds `<Routes>`, flattened to full paths with the file each one renders. Routes
+ * a function returns (`{clientRoutes}` with `const clientRoutes = ClientRoutes()`, or `{IdentityRoutes()}`) are
+ * followed into the file that defines it, under the same parent path and layout.
+ */
 const routesOf = (repo) => {
   const appFile = repo.sources.find((file) => /<Routes\b/.test(repo.read(file)));
   if (!appFile) return { appFile: null, routes: [] };
   const routes = [];
-  const visit = (node, parentPath, layout) => {
+  const layouts = new Set();
+  const nested = [];
+  const following = new Set();
+  // `parent`: the carried layout page a route renders inside (a page with its own <Outlet>, not the app frame).
+  // `guard`: a layout component of the old frame inside the frame itself (an admin-only gate): its routes keep it.
+  const visit = (node, parentPath, layout, file, parent = null, guard = null) => {
     if (!node || typeof node !== 'object') return;
+    if (node.type === 'JSXExpressionContainer') {
+      const callee = routeFunctionOf(repo, file, node.expression);
+      const target = callee ? definitionOf(repo, file, callee) : null;
+      if (target && !following.has(target) && repo.ast(target)) {
+        following.add(target);
+        visit(repo.ast(target).program, parentPath, layout, target, parent, guard);
+        following.delete(target);
+        return;
+      }
+    }
+
     if (node.type === 'JSXElement' && jsxName(node) === 'Route') {
       const routePath = stringOf(attribute(node, 'path')?.value);
       const isIndex = Boolean(attribute(node, 'index'));
       const fullPath = routePath === undefined ? parentPath : joinPath(parentPath, routePath);
       const element = attribute(node, 'element')?.value?.expression;
       const component = jsxName(element);
-      const file = component ? definitionOf(repo, appFile, component) : null;
-      const isLayout = node.children.some((child) => child.type === 'JSXElement');
+      const target = component ? definitionOf(repo, file, component) : null;
+      const isLayout = node.children.some(
+        (child) => child.type === 'JSXElement' || child.type === 'JSXExpressionContainer',
+      );
+      if (component && isLayout && target) layouts.add(target);
+      const nestedLayout =
+        component && isLayout && target && !SHELL.test(target) ? { path: fullPath, file: target } : null;
+      const nestedGuard = component && isLayout && target && SHELL.test(target) && layout ? { file: target } : null;
+      if (nestedLayout) nested.push(nestedLayout);
+      if (component === 'Navigate' && isIndex && parent && parentPath === parent.path) {
+        parent.index = stringOf(attribute(element, 'to')?.value);
+      }
+
       if (component && !isLayout && component !== 'Navigate') {
-        const finalPath = isIndex ? parentPath : fullPath;
+        const finalPath = isIndex && routePath === undefined ? parentPath : fullPath;
         routes.push({
           path: finalPath,
           component,
-          file,
+          file: target,
           layout,
           ...(routePath === undefined && !isIndex ? { unreachable: true } : {}),
-          ...(finalPath.includes('*') ? { catchAll: true } : {}),
+          // Only a route that is all wildcard (path="*") is a catch-all; `runtime/:slug/*` is a real page.
+          ...(routePath === '*' ? { catchAll: true } : {}),
+          ...(parent ? { parent } : {}),
+          ...(guard ? { guard } : {}),
         });
       }
 
-      node.children.forEach((child) => visit(child, fullPath, isLayout && component ? component : layout));
+      node.children.forEach((child) =>
+        visit(
+          child,
+          fullPath,
+          isLayout && component ? component : layout,
+          file,
+          nestedLayout || parent,
+          nestedGuard || guard,
+        ),
+      );
       return;
     }
 
     for (const [key, value] of Object.entries(node)) {
       if (key === 'loc') continue;
       (Array.isArray(value) ? value : [value]).forEach(
-        (child) => child && typeof child === 'object' && visit(child, parentPath, layout),
+        (child) => child && typeof child === 'object' && visit(child, parentPath, layout, file, parent, guard),
       );
     }
   };
-  visit(repo.ast(appFile)?.program, '', null);
-  return { appFile, routes };
+  visit(repo.ast(appFile)?.program, '', null, appFile);
+  return { appFile, routes, layouts, nested };
+};
+
+/**
+ * Like reachableFrom, but an import from a barrel (an index that only re-exports) reaches just the names it takes,
+ * not everything the barrel lists: `import { A } from "@pages"` keeps A's file, not every page.
+ */
+const reachableThroughBarrels = (repo, entries, barrels) => {
+  const seen = new Set();
+  const visit = (file) => {
+    if (!file || seen.has(file)) return;
+    seen.add(file);
+    for (const entry of repo.importsOf(file)) {
+      if (!barrels.has(entry.target)) {
+        visit(entry.target);
+        continue;
+      }
+
+      const names = (entry.node.specifiers || []).map((item) => item.imported?.name ?? item.local?.name);
+      if (!names.length) {
+        visit(entry.target);
+        continue;
+      }
+
+      names.forEach((name) => visit(definitionOf(repo, file, name)));
+    }
+  };
+  entries.forEach(visit);
+  return seen;
+};
+
+/** The names the app frame (the shell's layouts) gives its pages through `<Outlet context={{ … }}>`. */
+const frameContextOf = (repo) => {
+  const names = new Set();
+  for (const file of repo.sources.filter((candidate) => SHELL.test(candidate))) {
+    walkAst(repo.ast(file), (node) => {
+      if (node.type !== 'JSXElement' || jsxName(node) !== 'Outlet') return;
+      const value = attribute(node, 'context')?.value?.expression;
+      (value?.type === 'ObjectExpression' ? value.properties : []).forEach((property) => {
+        const name = property.key?.name ?? property.key?.value;
+        if (name) names.add(name);
+      });
+    });
+  }
+
+  return [...names].sort();
 };
 
 /** Classes of src/services: their endpoints (string literals that look like paths) and the env vars they read. */
@@ -318,39 +425,70 @@ const domainOfPath = (routePath) =>
  * sidebar rows, the texts written in components, the brand, the public files the code uses and the env vars. Nothing
  * is written; the result is the inventory and a draft of migration.decisions.json for a person or an agent to finish.
  */
-export const analyzeRepo = (root) => {
+// Whether the app frame (entry, app and route layouts) sets a MUI theme for every screen.
+const appThemeOf = (repo, files) =>
+  files.filter(Boolean).some((file) => /<(ThemeProvider|CssVarsProvider)\b/.test(repo.read(file) || ''));
+
+export const analyzeRepo = (root, { keepOwnPages = false } = {}) => {
   const repo = openRepo(root);
   const entry = ENTRY_CANDIDATES.find((file) => repo.files.includes(file));
   const reachable = reachableFrom(repo, [entry].filter(Boolean));
-  const { appFile, routes } = routesOf(repo);
-  const pageFiles = new Set(routes.map((route) => route.file).filter(Boolean));
-  const routed = new Set(routes.filter((route) => !route.unreachable).map((route) => route.file));
+  const { appFile, routes, layouts, nested } = routesOf(repo);
+  // The old frame's route gates (an admin-only layout): carried, so the routes under them stay gated.
+  const guardFiles = new Set(routes.filter((route) => route.guard).map((route) => route.guard.file));
+  // A carried layout page (it renders child routes in its own <Outlet>) is a page too.
+  const pageFiles = new Set(
+    [...routes.map((route) => route.file), ...nested.map((layout) => layout.file)].filter(Boolean),
+  );
+  const routed = new Set([
+    ...routes.filter((route) => !route.unreachable).map((route) => route.file),
+    ...nested.map((layout) => layout.file),
+  ]);
   const unrouted = new Set(
     routes.filter((route) => route.unreachable && !routed.has(route.file)).map((route) => route.file),
   );
-  // Pages the generated app already has: sign-in and the rest of the auth flow, and maintenance.
+  // Pages the generated app already has: sign-in and the rest of the auth flow, and maintenance. With
+  // `keepOwnPages` the app keeps its own (each then needs `replaces` where it lands on the new project's page).
   const builtIn = new Set(
-    routes
+    (keepOwnPages ? [] : routes)
       .filter(
-        (route) => route.file && (/auth|maintenance/i.test(route.layout || '') || /maintenance/i.test(route.file)),
+        (route) =>
+          route.file &&
+          (/auth|maintenance/i.test(route.layout || '') ||
+            /maintenance/i.test(route.file) ||
+            /\/account\/profile$/.test(route.path)),
       )
       .map((route) => route.file),
   );
   const domainOfFile = new Map(
-    routes.filter((route) => route.file).map((route) => [route.file, domainOfPath(route.path)]),
+    [...routes, ...nested].filter((route) => route.file).map((route) => [route.file, domainOfPath(route.path)]),
   );
+  // The domains the routes serve. A folder of src/components/pages that is not one of them, or that holds them
+  // (a product namespace like pages/<product>/<domain>/…), is skipped to find the real domain.
+  const routeDomains = new Set(routes.map((route) => domainOfPath(route.path)));
+  const placeOf = (file) => {
+    const directories = file.split('/').slice(1, -1);
+    if (directories[0] !== 'components') return null;
+    if (directories[1] !== 'pages') return { domain: null, folder: directories.slice(1).join('/') };
+    const segments = directories.slice(2);
+    let at = segments.findIndex((segment) => routeDomains.has(segment));
+    if (at >= 0 && routeDomains.has(segments[at + 1] || '')) at += 1;
+    if (at < 0) at = 0;
+    const domain = segments[at] || 'app';
+    return { domain, folder: ['pages', domain, ...segments.slice(at + 1)].join('/') };
+  };
 
-  const files = repo.sources
+  const drafted = repo.sources
     .filter((file) => file !== entry && file !== appFile)
     .map((file) => {
       const source = repo.read(file);
-      const name = path.basename(file).replace(/\.(component\.)?jsx?$/, '');
+      const name = path.basename(file).replace(/\.(component\.|page\.)?jsx?$/, '');
       // The domain folder: src/pages/<folder>/… or src/components/pages/<folder>/…
       const folder =
         (file.startsWith('src/components/pages/') ? file.split('/')[3] : file.split('/').slice(2, -1)[0]) || '';
       const domain = domainOfFile.get(file) || kebabCase(folder.split('-')[0] || 'app');
       if (!reachable.has(file)) return { file, action: 'discard', reason: 'nothing imports it' };
-      if (SHELL.test(file))
+      if (SHELL.test(file) && !guardFiles.has(file))
         return { file, action: 'discard', reason: 'shell: the frame comes from @link-loom/react-shell' };
       if (
         /\/index\.jsx?$/.test(file) &&
@@ -358,6 +496,10 @@ export const analyzeRepo = (root) => {
         !/<[A-Za-z]/.test(source)
       ) {
         return { file, action: 'discard', reason: 'barrel: imports point at the files directly' };
+      }
+
+      if (file.startsWith('src/routes/')) {
+        return { file, action: 'discard', reason: 'routes: the new project rebuilds them from routes[]' };
       }
 
       if (unrouted.has(file)) {
@@ -391,6 +533,12 @@ export const analyzeRepo = (root) => {
         };
       if (file.startsWith('src/constants/')) return { file, action: 'move', kind: 'constants', name: kebabCase(name) };
       const role = roleOf(file, source);
+      const place = placeOf(file);
+      if (place) {
+        // Carried as it is, in the same folders under its domain: a faithful copy, not a re-layout.
+        return { file, action: 'move', kind: 'component', domain: place.domain || domain, folder: place.folder, name };
+      }
+
       return {
         file,
         action: 'move',
@@ -401,6 +549,33 @@ export const analyzeRepo = (root) => {
         name,
       };
     });
+
+  // What the new project keeps runs from its routes: a file only discarded files reach is discarded too (the
+  // components of a sign-in page the new project brings, the subcomponents of a dead screen).
+  const kept = new Set(drafted.filter((decision) => decision.action === 'move').map((decision) => decision.file));
+  // Roots: the routed pages and the route layouts the new project keeps, and what the entry loads besides the app.
+  const entryLoads = entry
+    ? repo
+        .importsOf(entry)
+        .map((item) => item.target)
+        .filter((file) => file && file !== appFile)
+    : [];
+  const barrels = new Set(
+    drafted.filter((decision) => /^barrel/.test(decision.reason || '')).map((decision) => decision.file),
+  );
+  const keptReach = reachableThroughBarrels(
+    repo,
+    [...pageFiles, ...layouts, ...guardFiles, ...entryLoads].filter(
+      (file) => kept.has(file) && (routed.has(file) || !pageFiles.has(file)),
+    ),
+    barrels,
+  );
+  const routeFree = (decision) => decision.kind !== 'page' && !decision.file.startsWith('src/constants/');
+  const files = drafted.map((decision) =>
+    decision.action === 'move' && routeFree(decision) && !keptReach.has(decision.file)
+      ? { file: decision.file, action: 'discard', reason: 'only discarded files use it' }
+      : decision,
+  );
 
   // One key per text: the same words share a key, different words that would make the same key get a number.
   const textOfKey = new Map();
@@ -476,11 +651,25 @@ export const analyzeRepo = (root) => {
         signup: false,
         stoneos: dependencies.includes('@link-loom/cloud-sdk'),
         commandCenter: dependencies.includes('@sommatic/react-sdk'),
+        // Screens built on MUI's own theme keep it: the shell's scale and colours would restyle every one of them.
+        ...(dependencies.includes('@mui/material') && !appThemeOf(repo, [entry, appFile, ...layouts])
+          ? { muiTheme: 'material' }
+          : {}),
         ...(brand.primaryColor ? { primaryColor: brand.primaryColor, headerColor: brand.headerColor } : {}),
       },
       routes: routes
         .filter((route) => route.file && !route.unreachable && !route.catchAll)
-        .map(({ path: routePath, file, layout }) => ({ path: routePath, file, layout })),
+        .map(({ path: routePath, file, layout, parent, guard }) => ({
+          path: routePath,
+          file,
+          layout,
+          ...(guard ? { guard } : {}),
+          ...(parent
+            ? { parent: { path: parent.path, file: parent.file, ...(parent.index ? { index: parent.index } : {}) } }
+            : {}),
+        })),
+      // What the old frame passed to its pages through <Outlet context>: only these names are the frame's to replace.
+      outletContext: frameContextOf(repo),
       // Entities to rebuild with the kit: `add entity` inputs (npx link-loom schema entity). Their legacy lists and
       // records are then decided `discard`.
       entities: [],
@@ -501,7 +690,10 @@ export const analyzeRepo = (root) => {
       // still lead nowhere; add them here and apply again.
       links: Object.fromEntries(
         routes
-          .filter((route) => /\/account(\/|$)/.test(route.path) && route.path !== `/${variant}/account/profile`)
+          .filter(
+            (route) =>
+              !keepOwnPages && /\/account(\/|$)/.test(route.path) && route.path !== `/${variant}/account/profile`,
+          )
           .map((route) => [route.path, `/${variant}/account/profile`]),
       ),
       assets: assetsOf(repo)

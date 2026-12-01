@@ -13,12 +13,13 @@ export const DECISIONS_SCHEMA = JSON.parse(
  */
 export const validateDecisions = (decisions) => {
   validateOptions(DECISIONS_SCHEMA, decisions);
+  const locales = decisions.project?.locales?.length ? decisions.project.locales : ['en', 'es'];
   const byKey = new Map();
   const clashes = [];
   for (const text of decisions.texts || []) {
-    if (!text.key || !text.en || !text.es) continue;
+    if (!text.key || !locales.every((locale) => text[locale])) continue;
     const seen = byKey.get(text.key);
-    if (seen && (seen.en !== text.en || seen.es !== text.es)) {
+    if (seen && locales.some((locale) => seen[locale] !== text[locale])) {
       clashes.push({
         field: 'texts',
         message: `"${text.key}" holds "${seen.en}" and "${text.en}": give one another key`,

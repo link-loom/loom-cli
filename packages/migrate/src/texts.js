@@ -186,9 +186,12 @@ const usesName = (node, name) => {
   return found;
 };
 
-/** Declares `const copy = <reader>();` first thing in a function; an arrow with an expression body gets a block. */
-const declareCopy = (edited, fn, reader) => {
-  const statement = `const copy = ${reader}();`;
+// The name the dictionary takes in a function: `copy`, or another when the function already uses that one.
+const COPY_NAMES = ['copy', 'uiCopy', 'copyTexts'];
+
+/** Declares `const <name> = <reader>();` first thing in a function; an arrow with an expression body gets a block. */
+const declareCopy = (edited, fn, reader, name) => {
+  const statement = `const ${name} = ${reader}();`;
   if (fn.body.type === 'BlockStatement') {
     edited.appendLeft(fn.body.start + 1, `\n  ${statement}`);
     return;
@@ -224,8 +227,8 @@ const importNames = (edited, ast, names, from) => {
  * Rewrites the texts the decisions gave a key to so they read from the dictionaries (`keys` maps a text's start
  * offset to its dotted key). Inside a component or a hook, `copy` comes from `useCopy()`, declared at the top of the
  * innermost one; inside any other function, from `getCopy()`, declared at the top of the outermost one. The label of a
- * module-level object becomes a getter that calls `getCopy()`. Any other text outside every function, or in a function
- * that already has a `copy` of its own, stays as it is and comes back in `left`.
+ * module-level object becomes a getter that calls `getCopy()`. A function that already has a `copy` of its own reads
+ * the dictionary under another name (`uiCopy`). Any other text outside every function stays and comes back in `left`.
  */
 export const readTextsFromCopy = (source, keys, { file = 'file.jsx', importFrom = '@i18n/index' } = {}) => {
   const texts = findTexts(source, file).filter((text) => keys[text.start]);
@@ -256,18 +259,21 @@ export const readTextsFromCopy = (source, keys, { file = 'file.jsx', importFrom 
       continue;
     }
 
-    if (!host || (!readers.has(host.node) && usesName(host.node, 'copy'))) {
+    const name =
+      readers.get(host?.node)?.name ?? (host && COPY_NAMES.find((candidate) => !usesName(host.node, candidate)));
+    if (!host || !name) {
       left.push(text);
       continue;
     }
 
-    readers.set(host.node, host.hooks ? 'useCopy' : 'getCopy');
-    edited.overwrite(text.start, text.end, ['text', 'attribute'].includes(text.kind) ? `{${accessor}}` : accessor);
+    readers.set(host.node, { reader: host.hooks ? 'useCopy' : 'getCopy', name });
+    const read = accessor.replace(/^copy/, name);
+    edited.overwrite(text.start, text.end, ['text', 'attribute'].includes(text.kind) ? `{${read}}` : read);
     rewritten.push(text.start);
   }
 
-  for (const [fn, reader] of readers) declareCopy(edited, fn, reader);
-  const names = new Set([...readers.values(), ...(getters ? ['getCopy'] : [])]);
+  for (const [fn, { reader, name }] of readers) declareCopy(edited, fn, reader, name);
+  const names = new Set([...[...readers.values()].map((entry) => entry.reader), ...(getters ? ['getCopy'] : [])]);
   importNames(edited, ast, [...names].sort(), importFrom);
   return { source: edited.toString(), rewritten, left };
 };

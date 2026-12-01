@@ -69,7 +69,7 @@ const BANNER = <strong>Beta</strong>;
     expect(left.map((text) => text.text)).toEqual(['Beta']);
   });
 
-  it('leaves the texts of a function that already has a copy of its own', () => {
+  it('reads the dictionary under another name in a function that already has a copy of its own', () => {
     const source = `export default function Share() {
   const copy = () => navigator.clipboard.writeText("x");
   return <button onClick={copy}>Copy</button>;
@@ -77,8 +77,9 @@ const BANNER = <strong>Beta</strong>;
 `;
     const [text] = findTexts(source);
     const { source: rewritten, left } = readTextsFromCopy(source, { [text.start]: 'a.copy' });
-    expect(rewritten).toBe(source);
-    expect(left).toHaveLength(1);
+    expect(rewritten).toContain('const uiCopy = useCopy();');
+    expect(rewritten).toContain('<button onClick={copy}>{uiCopy.a.copy}</button>');
+    expect(left).toHaveLength(0);
   });
 
   it('finds labels of object literals and literals in braces, and reads module-level labels through getters', () => {

@@ -1,4 +1,4 @@
-import { pruneUnused, rewriteLinks } from '../src/transform.js';
+import { pruneUnused, rewriteLinks, rewriteOutletContext } from '../src/transform.js';
 
 describe('pruneUnused', () => {
   it('drops the imported names nobody reads and keeps React', () => {
@@ -67,5 +67,47 @@ navigate("/admin/account");
     expect(rewritten).toContain('const b = `/admin/account/profile/${id}`;');
     expect(rewritten).toContain('const c = "/admin/accounting";');
     expect(rewritten).toContain('navigate("/admin/settings");');
+  });
+});
+
+describe('outlet context from a carried layout', () => {
+  it('moves only the page name to usePageMeta, and keeps reading the rest from the outlet context', () => {
+    const source = [
+      'import { useOutletContext } from "react-router-dom";',
+      '',
+      'export default function SupportHub() {',
+      '  const { setPageName, recentCases, isBusiness } = useOutletContext();',
+      '  return <p>{recentCases.length}</p>;',
+      '}',
+      '',
+    ].join('\n');
+    const { source: rewritten } = rewriteOutletContext(source, 'SupportHub.jsx', ['isBusiness', 'setPageName']);
+
+    expect(rewritten).toContain('const { recentCases, isBusiness } = useOutletContext();');
+    expect(rewritten).not.toContain('setPageName');
+    expect(rewritten).toContain('import { useOutletContext } from "react-router-dom";');
+  });
+});
+
+describe('outlet context held whole', () => {
+  it('leaves the page name to a component that holds the context and passes it on', () => {
+    const source = [
+      'import { useEffect } from "react";',
+      'import { useOutletContext } from "react-router-dom";',
+      '',
+      'export default function SupportPage() {',
+      '  const outletCtx = useOutletContext();',
+      '  const { setPageName } = outletCtx;',
+      '  useEffect(() => {',
+      '    setPageName("Support");',
+      '  }, []);',
+      '  return <Support outletCtx={outletCtx} />;',
+      '}',
+      '',
+    ].join('\n');
+
+    const { source: rewritten } = rewriteOutletContext(source, 'SupportPage.jsx', ['setPageName']);
+
+    expect(rewritten).toBe(source);
   });
 });
