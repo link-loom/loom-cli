@@ -1,6 +1,6 @@
 {
   "name": "@link-loom/react-generators",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Link Loom React generators: webapp, CRUD, pages, components, services and more",
   "type": "module",
   "main": "./collection.json",
@@ -14,7 +14,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@link-loom/devkit": "3.0.1"
+    "@link-loom/devkit": "3.0.2"
   },
   "publishConfig": {
     "access": "public"
