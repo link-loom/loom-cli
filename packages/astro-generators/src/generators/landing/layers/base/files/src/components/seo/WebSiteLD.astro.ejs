@@ -15,7 +15,7 @@ const payload = {
   '@type': 'WebSite',
   name: SITE.name,
   url: SITE.url,
-  inLanguage: locale === 'es' ? 'es-ES' : 'en-US',
+  inLanguage: <%- byLocale((locale) => quote(localeMeta[locale].bcp47)) %>,
 <% if (layers.search) { -%>
   potentialAction: {
     '@type': 'SearchAction',

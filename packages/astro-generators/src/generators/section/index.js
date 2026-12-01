@@ -5,6 +5,7 @@ import { ERROR_CODES, LoomError, addImport, appendToArray, renderTemplate } from
 
 import { LANDING_FILES, addCopy, readRequired, requireLanding, within } from '../shared/project.js';
 import { camelCase, pascalCase, quote } from '../shared/source.js';
+import { LOCALE_META, fieldFor, projectLocales } from '../shared/locales.js';
 
 const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -39,7 +40,7 @@ export const splitAccent = (title) => {
 };
 
 const pick = (options, field, locale, fallback) => {
-  const value = options[`${field}${locale === 'en' ? 'En' : 'Es'}`];
+  const value = options[fieldFor(field, locale)];
   return value === undefined || value === '' ? fallback : value;
 };
 
@@ -85,7 +86,29 @@ const DEFAULTS = {
     ],
     paragraphs: [description],
   }),
+  zh: ({ name, slogan, description }) => ({
+    eyebrow: name,
+    title: slogan,
+    deck: description,
+    primary: '立即开始',
+    secondary: '联系我们',
+    recapFrom: '你的现状',
+    recapTo: '你的目标',
+    logosLabel: '与你现有的工具无缝协作',
+    items: [
+      '第一天就清晰可见|所有人看到同一份全局视图，下一步一目了然。',
+      '随业务一起成长|从小处起步，按需增加团队、地点和流程。',
+      '一切尽在掌控|每次变更都有迹可循，不再依赖记忆。',
+    ],
+    faq: [
+      `${name} 是什么？|${description}`,
+      `如何开始使用 ${name}？|注册账号并按照引导完成设置；我们的团队会协助你迁移现有数据。`,
+    ],
+    paragraphs: [description],
+  }),
 };
+
+const FAQ_TITLES = Object.freeze({ en: 'Frequently asked questions', es: 'Preguntas frecuentes', zh: '常见问题' });
 
 const pairsOf = (items, kind) =>
   items.map((item) => {
@@ -97,8 +120,8 @@ const pairsOf = (items, kind) =>
 
 const itemsFor = (options, kind, locale, words) => {
   const fallback = kind === 'faq' ? words.faq : kind === 'prose' ? words.paragraphs : words.items;
-  const given = options[`items${locale === 'en' ? 'En' : 'Es'}`];
-  const items = given?.length ? given : locale === 'es' && options.itemsEn?.length ? options.itemsEn : fallback;
+  const given = options[fieldFor('items', locale)];
+  const items = given?.length ? given : locale !== 'en' && options.itemsEn?.length ? options.itemsEn : fallback;
   if (kind === 'prose') {
     return items;
   }
@@ -106,7 +129,7 @@ const itemsFor = (options, kind, locale, words) => {
   const malformed = items.find((item) => !item.includes('|'));
   if (malformed) {
     throw new LoomError(ERROR_CODES.validation, `Each item of a ${kind} section is "Title|Body": "${malformed}"`, {
-      problems: [{ field: `items${locale === 'en' ? 'En' : 'Es'}`, message: 'use Title|Body (faq: Question|Answer)' }],
+      problems: [{ field: fieldFor('items', locale), message: 'use Title|Body (faq: Question|Answer)' }],
     });
   }
 
@@ -168,7 +191,7 @@ export const sectionCopy = (options, kind, locale, site) => {
 
   if (kind === 'faq') {
     return {
-      title: text('title', locale === 'es' ? 'Preguntas frecuentes' : 'Frequently asked questions'),
+      title: text('title', FAQ_TITLES[locale]),
       items: itemsFor(options, kind, locale, words),
     };
   }
@@ -202,8 +225,8 @@ const logosOf = (options) =>
   });
 
 /**
- * `add section`: one section of a page, from a standard kind. The component reads its copy from <page>.<id> in both
- * dictionaries, and the page lists it before its closing call to action.
+ * `add section`: one section of a page, from a standard kind. The component reads its copy from <page>.<id> in every
+ * dictionary, and the page lists it before its closing call to action.
  */
 export default async function sectionGenerator(tree, options, context = {}) {
   requireLanding(context.project, 'section');
@@ -228,9 +251,17 @@ export default async function sectionGenerator(tree, options, context = {}) {
     });
   }
 
-  if (ITEM_KINDS.includes(kind) && options.itemsEs?.length && options.itemsEn?.length !== options.itemsEs.length) {
-    throw new LoomError(ERROR_CODES.validation, 'itemsEn and itemsEs must have the same number of items', {
-      problems: [{ field: 'itemsEs', message: `${options.itemsEs.length} items for ${options.itemsEn?.length || 0}` }],
+  const locales = projectLocales(context.project);
+  const uneven = locales
+    .filter((locale) => locale !== 'en')
+    .map((locale) => fieldFor('items', locale))
+    .find(
+      (field) =>
+        ITEM_KINDS.includes(kind) && options[field]?.length && options.itemsEn?.length !== options[field].length,
+    );
+  if (uneven) {
+    throw new LoomError(ERROR_CODES.validation, `itemsEn and ${uneven} must have the same number of items`, {
+      problems: [{ field: uneven, message: `${options[uneven].length} items for ${options.itemsEn?.length || 0}` }],
     });
   }
 
@@ -254,10 +285,9 @@ export default async function sectionGenerator(tree, options, context = {}) {
 
   addCopy(
     files,
-    {
-      en: { [pageKey]: { [sectionKey]: sectionCopy(options, kind, 'en', site) } },
-      es: { [pageKey]: { [sectionKey]: sectionCopy(options, kind, 'es', site) } },
-    },
+    Object.fromEntries(
+      locales.map((locale) => [locale, { [pageKey]: { [sectionKey]: sectionCopy(options, kind, locale, site) } }]),
+    ),
     { owned: [`${pageKey}.${sectionKey}`], replace: options.replace },
   );
 
@@ -278,12 +308,14 @@ export default async function sectionGenerator(tree, options, context = {}) {
     );
   }
 
-  const spanishMissing =
-    !options.titleEs && options.titleEn
-      ? ['Spanish copy fell back to the defaults; pass --title-es (and the other *Es flags)']
-      : [];
+  const warnings = locales
+    .filter((locale) => locale !== 'en' && options.titleEn && !options[fieldFor('title', locale)])
+    .map(
+      (locale) =>
+        `${LOCALE_META[locale].englishName} copy fell back to the defaults; pass --title-${locale} (and the other *${LOCALE_META[locale].field} flags)`,
+    );
   return {
-    warnings: spanishMissing,
+    warnings,
     project: { section: { page: options.page, id, kind, component: componentFile, copy: `${pageKey}.${sectionKey}` } },
     next: [],
   };

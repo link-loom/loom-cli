@@ -12,8 +12,6 @@ export const LANDING_FILES = Object.freeze({
   sections: (page) => `src/views/${page}/sections.ts`,
 });
 
-export const LOCALES = Object.freeze(['en', 'es']);
-
 /** The tree seen from a project folder inside it: how `create landing` adds the site's first pieces. */
 export const within = (tree, directory) =>
   directory
@@ -43,10 +41,10 @@ export const readRequired = (tree, file, purpose = 'the piece cannot be register
   return String(content);
 };
 
-/** `{ en, es }` copy values nested under a dotted key: copyTreeAt('home.hero', { en: x, es: y }) */
-export const copyTreeAt = (key, values) =>
+/** Per-language copy values nested under a dotted key: copyTreeAt('home.hero', { en: x, es: y }, ['en', 'es']) */
+export const copyTreeAt = (key, values, locales) =>
   Object.fromEntries(
-    LOCALES.map((locale) => [
+    locales.map((locale) => [
       locale,
       key
         .split('.')
@@ -58,11 +56,12 @@ export const copyTreeAt = (key, values) =>
 const valueAt = (tree, dotted) => dotted.split('.').reduce((value, key) => value?.[key], tree);
 
 /**
- * Adds copy to both dictionaries (`trees` is `{ en, es }`). A key under one of the `owned` prefixes that already
- * exists is the piece already being there: a conflict, unless `replace` rewrites it.
+ * Adds copy to the dictionary of every language of the project (`trees` is `{ en, es, … }`, one tree per language).
+ * A key under one of the `owned` prefixes that already exists is the piece already being there: a conflict, unless
+ * `replace` rewrites it.
  */
 export const addCopy = (tree, trees, { owned = [], replace = false } = {}) => {
-  for (const locale of LOCALES) {
+  for (const locale of Object.keys(trees)) {
     const file = LANDING_FILES.copy(locale);
     const { source, conflicts } = addMissingProperties(readRequired(tree, file), {
       name: 'COPY',

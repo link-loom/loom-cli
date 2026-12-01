@@ -1,6 +1,6 @@
 ---
 name: loom-landing
-description: Build and change Link Loom landing pages (Astro, static, English and Spanish): pages, sections, blog posts, navigation, copy, SEO and images, with the Link Loom CLI and the standard of the Mi Retail landing.
+description: Build and change Link Loom landing pages (Astro, static, English and Spanish, optionally Simplified Chinese): pages, sections, blog posts, navigation, copy, SEO and images, with the Link Loom CLI and the standard of the Mi Retail landing.
 license: Apache 2.0
 author: Blackwood Stone Holdings, Inc.
 compatibility: Requires Astro 5, Node 22
@@ -9,9 +9,11 @@ allowed-tools: Bash(npx link-loom:*) Bash(npm run:*) Read
 
 # Link Loom landing pages
 
-A Link Loom landing is a static Astro site where every page exists in English (`/en/…`) and Spanish (`/es/…`).
-Pages are thin, views are lists of sections, navigation and page titles are data, and every visible text lives in
-two dictionaries with the same keys. The CLI writes each piece with that standard; this skill says how to use it.
+A Link Loom landing is a static Astro site where every page exists in each of its languages: English (`/en/…`) and
+Spanish (`/es/…`) by default, plus Simplified Chinese (`/zh/…`) when it was created with `--locales en,es,zh`.
+`loom.json` lists them in `locales`. Pages are thin, views are lists of sections, navigation and page titles are data,
+and every visible text lives in one dictionary per language, all with the same keys. The CLI writes each piece with
+that standard; this skill says how to use it.
 
 ## 0. Use the CLI first
 
@@ -26,6 +28,10 @@ npx link-loom add blog-post --slug why-one-board --title-en "Why one board" --ti
 npx link-loom add copy --key home.hero.deck --en "…" --es "…" --replace --yes --json
 npm run verify                              # link-loom check, astro check and the build
 ```
+
+In a site with Chinese, every generator takes the Chinese too: `--title-zh`, `--items-zh`, `--deck-zh`, … for pages,
+sections and posts, and `--zh` for `add copy` (required there). A Chinese text left out falls back to English with a
+warning; replace it before you finish.
 
 Changing an existing file (copy, a page's section list, navigation) needs `--yes`: run with `--dry-run` first and
 read the plan. A piece that exists is regenerated with `--replace --yes`.
@@ -42,15 +48,15 @@ Installing takes minutes. `npx link-loom update` reports its progress on stderr 
 
 | What                                  | Where                                                                                        |
 | ------------------------------------- | -------------------------------------------------------------------------------------------- |
-| A page in one language                | `src/pages/<en                                                                               | es>/<path>.astro`: three lines that render its view |
+| A page in one language                | `src/pages/<locale>/<path>.astro`: three lines that render its view                          |
 | What a page shows                     | `src/views/<page>/<Name>Page.astro`, its sections in `src/views/<page>/sections/`            |
 | The order of the sections             | `src/views/<page>/sections.ts` (`SECTIONS`)                                                  |
 | Header menu and footer columns        | `src/data/nav.ts` (`HEADER_NAV`, `FOOTER_COLUMNS`)                                           |
 | Page titles of the breadcrumb         | `src/data/pages.ts` (`PAGES`)                                                                |
-| Copy                                  | `src/data/copy/en.ts`, `src/data/copy/es.ts`: `<page>.<section>.*`                           |
+| Copy                                  | `src/data/copy/<locale>.ts` (en, es, zh): `<page>.<section>.*`                               |
 | Site name, address, contacts, sign-in | `src/data/site.ts`                                                                           |
 | Colours, type, spacing                | `src/styles/_tokens.scss` (`--site-*`)                                                       |
-| Blog posts                            | `src/content/blog/<slug>.md` and `<slug>.es.md`                                              |
+| Blog posts                            | `src/content/blog/<slug>.md`, `<slug>.es.md`, `<slug>.zh.md`                                 |
 | Images                                | `images.manifest.json` → `npm run gen:images` → `npm run optimize:images` → `public/images/` |
 
 ## 2. Section kinds
@@ -69,9 +75,11 @@ Installing takes minutes. `npx link-loom update` reports its progress on stderr 
 
 ## 3. The rules
 
-1. Every visible text in both dictionaries; the Spanish written natively, neutral, with "tú".
+1. Every visible text in every dictionary; the Spanish written natively, neutral, with "tú"; the Chinese natively in
+   Simplified Chinese (zh-CN), concise and professional, with full-width punctuation (，。：？), never a literal
+   translation, and `{tokens}` left as they are.
 2. No hex colours in components: `var(--site-…)` tokens only.
 3. Icons from Material Design Icons through `@components/ui/Icon.astro` (`ic:baseline-…`). No emojis.
 4. Semantic HTML5, one `h1` per page, headings in order, `alt` on every image.
-5. Each page sets its title and description (copy `<page>.meta`), and has its other-language twin.
+5. Each page sets its title and description (copy `<page>.meta`), and has its twin in every other language.
 6. `npm run verify` passes before you finish.

@@ -19,7 +19,7 @@ const t = getCopy(locale).<%- key %>.meta;
   locale={locale}
   title={t.title}
   description={t.description}
-  alternateLocales={{ en: <%- quote(`/en${path}`) %>, es: <%- quote(`/es${path}`) %> }}
+  alternateLocales={{ <%- alternatesOf(path) %> }}
 >
   {SECTIONS.map(({ component: Section }) => <Section locale={locale} />)}
 </MarketingLayout>

@@ -26,5 +26,22 @@
       "title": "Encuentra lo que sea en {name}.",
       "deck": "Búsqueda de texto completo en todas las páginas y publicaciones."
     }
+  },
+  "zh": {
+    "search": {
+      "label": "搜索",
+      "placeholder": "搜索 {name}…",
+      "helper": "搜索 {name} 的所有页面和文章。随时按 ⌘K 打开。",
+      "suggestionsLabel": "试试",
+      "suggestions": ["{name}", "联系我们"],
+      "close": "关闭搜索",
+      "meta": {
+        "title": "搜索",
+        "description": "搜索 {name} 网站。"
+      },
+      "eyebrow": "搜索",
+      "title": "在 {name} 中查找任何内容。",
+      "deck": "对所有页面和文章进行全文搜索。"
+    }
   }
 }

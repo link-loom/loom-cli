@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALES, listJoin } from './locales.js';
+
 /** A single-quoted JavaScript string literal, the quote style of every generated .ts and .astro file. */
 export const quote = (value) =>
   `'${JSON.stringify(String(value ?? ''))
@@ -64,14 +66,19 @@ export const mergeCopy = (...trees) =>
     return merged;
   }, {});
 
+const otherFiles = (locale, locales) => locales.filter((other) => other !== locale).map((other) => `${other}.ts`);
+
 const COPY_HEADERS = Object.freeze({
-  en: 'Every text of the site in English. es.ts has exactly the same keys; `link-loom check` verifies it.',
-  es: 'Todos los textos del sitio en español. en.ts tiene exactamente las mismas claves; `link-loom check` lo verifica.',
+  en: (others) =>
+    `Every text of the site in English. ${listJoin(others)} ${others.length === 1 ? 'has' : 'have'} exactly the same keys; \`link-loom check\` verifies it.`,
+  es: (others) =>
+    `Todos los textos del sitio en español. ${listJoin(others, 'y')} ${others.length === 1 ? 'tiene' : 'tienen'} exactamente las mismas claves; \`link-loom check\` lo verifica.`,
+  zh: (others) => `本站所有简体中文文案。${others.join('、')} 与本文件的键完全一致，\`link-loom check\` 会进行校验。`,
 });
 
-/** src/data/copy/<locale>.ts */
-export const copyModule = (locale, copy) =>
-  `/*\n * ${COPY_HEADERS[locale]}\n */\n\nexport const COPY = ${sourceOf(copy)};\n`;
+/** src/data/copy/<locale>.ts; its header names the other dictionaries of the site. */
+export const copyModule = (locale, copy, locales = DEFAULT_LOCALES) =>
+  `/*\n * ${COPY_HEADERS[locale](otherFiles(locale, locales))}\n */\n\nexport const COPY = ${sourceOf(copy)};\n`;
 
 export const camelCase = (value) =>
   String(value)

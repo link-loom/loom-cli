@@ -91,8 +91,8 @@
   --site-code-fg: #d4d4d4;
 
   /* Typography */
-  --site-font-display: '<%- fonts.display %>', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --site-font-sans: '<%- fonts.body %>', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --site-font-display: '<%- fonts.display %>', <%- cjkFallbacks %>system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --site-font-sans: '<%- fonts.body %>', <%- cjkFallbacks %>system-ui, -apple-system, 'Segoe UI', sans-serif;
   --site-font-mono: '<%- fonts.mono %>', ui-monospace, 'SF Mono', Consolas, monospace;
 
   --site-fs-display-xl: clamp(36px, 4vw, 60px);

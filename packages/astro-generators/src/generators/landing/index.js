@@ -22,7 +22,15 @@ import {
 import sectionGenerator from '../section/index.js';
 import { copyModule, fillTokens, mergeCopy, quote, slugify } from '../shared/source.js';
 import { LANDING_FILES } from '../shared/project.js';
-import { fontsHref, landingPalette } from './compose/palette.js';
+import {
+  LOCALE_META,
+  fieldFor,
+  listJoin,
+  localeTemplateData,
+  resolveLocales,
+  shareTaglineLocale,
+} from '../shared/locales.js';
+import { CJK_FALLBACKS, fontsHref, landingPalette } from './compose/palette.js';
 
 const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -33,7 +41,6 @@ const SKILL_DIR = here(`../../../skills/${SKILL_NAME}/`);
 const AGENT_SKILL_DIRS = Object.freeze([`.claude/skills/${SKILL_NAME}`, `.agent/skills/${SKILL_NAME}`]);
 const STACK = readJson(here('../../stack.json'));
 const COLLECTION_VERSION = readJson(here('../../../package.json')).version;
-const LOCALES = Object.freeze(['en', 'es']);
 
 export const LAYER_IDS = Object.freeze({ base: 'base', blog: 'blog', search: 'search', editor: 'editor' });
 
@@ -51,59 +58,79 @@ const loadLayer = (id) => {
   return {
     ...readJson(path.join(dir, 'layer.json')),
     filesDir: path.join(dir, 'files'),
-    copy: fs.existsSync(copyFile) ? readJson(copyFile) : { en: {}, es: {} },
+    // Files rendered once per language, with `locale` in the data: src/pages/__locale__/… is one page per language.
+    localeFilesDir: path.join(dir, 'locale-files'),
+    copy: fs.existsSync(copyFile) ? readJson(copyFile) : {},
   };
 };
 
-const firstSentence = (text) => (/^[^.!?]+[.!?]?/.exec(text)?.[0] || text).trim().replace(/[.!?]$/, '');
+const firstSentence = (text) =>
+  (/^[^.!?。！？]+[.!?。！？]?/.exec(text)?.[0] || text).trim().replace(/[.!?。！？]$/, '');
 
-/** `id=English|Spanish` → `{ id, label: { en, es } }` */
-export const parseCategories = (entries) =>
+/**
+ * `id=English|Spanish|Chinese` → `{ id, label: { en, es, zh } }`, only the site's languages; a label left out (the
+ * Chinese one, usually) falls back to the English one.
+ */
+export const parseCategories = (entries, locales = ['en', 'es']) =>
   entries.map((entry) => {
     const [id, labels] = entry.split('=');
-    const [en, es] = labels.split('|');
-    return { id: id.trim(), label: { en: en.trim(), es: es.trim() } };
+    const [en, es = en, zh = en] = labels.split('|').map((text) => text.trim());
+    const given = { en, es, zh };
+    return { id: id.trim(), label: Object.fromEntries(locales.map((locale) => [locale, given[locale]])) };
   });
 
-const label = (en, es) => ({ en, es });
+/** A label of the starting navigation in the site's languages. */
+const labelIn = (locales) => (en, es, zh) => {
+  const given = { en, es, zh };
+  return Object.fromEntries(locales.map((locale) => [locale, given[locale]]));
+};
 
 /** The header menu, the footer columns and the page titles a new site starts with. */
-const startingNavigation = (layers) => {
-  const blog = { id: 'blog', label: label('Blog', 'Blog'), path: '/blog' };
-  const contact = { id: 'contact', label: label('Contact', 'Contacto'), path: '/contact' };
+const startingNavigation = (layers, locales) => {
+  const label = labelIn(locales);
+  const blog = { id: 'blog', label: label('Blog', 'Blog', '博客'), path: '/blog' };
+  const contact = { id: 'contact', label: label('Contact', 'Contacto', '联系我们'), path: '/contact' };
   return {
     headerNav: [...(layers.blog ? [blog] : []), contact],
     footerColumns: [
-      { id: 'company', title: label('Company', 'Compañía'), links: [...(layers.blog ? [blog] : []), contact] },
+      { id: 'company', title: label('Company', 'Compañía', '公司'), links: [...(layers.blog ? [blog] : []), contact] },
       {
         id: 'legal',
-        title: label('Legal', 'Legal'),
+        title: label('Legal', 'Legal', '法律信息'),
         links: [
-          { id: 'privacy', label: label('Privacy', 'Privacidad'), path: '/legal/privacy' },
-          { id: 'terms', label: label('Terms', 'Términos'), path: '/legal/terms' },
+          { id: 'privacy', label: label('Privacy', 'Privacidad', '隐私政策'), path: '/legal/privacy' },
+          { id: 'terms', label: label('Terms', 'Términos', '服务条款'), path: '/legal/terms' },
         ],
       },
     ],
     pages: [
-      { id: 'contact', path: '/contact', title: label('Contact', 'Contacto') },
-      { id: 'privacy', path: '/legal/privacy', title: label('Privacy', 'Privacidad') },
-      { id: 'terms', path: '/legal/terms', title: label('Terms', 'Términos') },
-      ...(layers.blog ? [{ id: 'blog', path: '/blog', title: label('Blog', 'Blog') }] : []),
-      ...(layers.search ? [{ id: 'search', path: '/search', title: label('Search', 'Buscar') }] : []),
+      { id: 'contact', path: '/contact', title: label('Contact', 'Contacto', '联系我们') },
+      { id: 'privacy', path: '/legal/privacy', title: label('Privacy', 'Privacidad', '隐私政策') },
+      { id: 'terms', path: '/legal/terms', title: label('Terms', 'Términos', '服务条款') },
+      ...(layers.blog ? [{ id: 'blog', path: '/blog', title: label('Blog', 'Blog', '博客') }] : []),
+      ...(layers.search ? [{ id: 'search', path: '/search', title: label('Search', 'Buscar', '搜索') }] : []),
     ],
   };
 };
 
-const loomManifest = ({ options, slug, url, layerIds, brand, palette, categories, slogan, description }) => ({
+/** How the conventions of loom.json name the per-language files: `{en,es}`, `<en|es>`, `<slug>.es.md`. */
+const postFiles = (locales) =>
+  listJoin(
+    locales.map((locale) =>
+      locale === 'en' ? 'src/content/blog/<slug>.md' : `<slug>${LOCALE_META[locale].suffix}.md`,
+    ),
+  );
+
+const loomManifest = ({ options, slug, url, layerIds, brand, palette, categories, slogan, description, locales }) => ({
   $schema: 'https://linkloom.io/schemas/loom.json',
   type: 'landing',
   slug,
   name: options.name,
   url,
-  // What the generators start new copy from: the site's own words in both languages.
+  // What the generators start new copy from: the site's own words in each of its languages.
   site: { slogan, description },
   defaultLocale: options.defaultLocale,
-  locales: [...LOCALES],
+  locales: [...locales],
   collection: { name: '@link-loom/astro-generators', version: COLLECTION_VERSION },
   layers: layerIds,
   features: ['images'],
@@ -116,24 +143,69 @@ const loomManifest = ({ options, slug, url, layerIds, brand, palette, categories
     },
   },
   conventions: {
-    pages: 'src/pages/<en|es>/<path>.astro renders src/views/<page>/<Name>Page.astro',
+    pages: `src/pages/<${locales.join('|')}>/<path>.astro renders src/views/<page>/<Name>Page.astro`,
     sections: 'src/views/<page>/sections/<Name>.astro, listed in src/views/<page>/sections.ts',
-    copy: 'src/data/copy/{en,es}.ts, <pageKey>.<sectionKey>.*',
+    copy: `src/data/copy/{${locales.join(',')}}.ts, <pageKey>.<sectionKey>.*`,
     navigation: 'src/data/nav.ts (HEADER_NAV, FOOTER_COLUMNS), page titles in src/data/pages.ts',
-    posts: 'src/content/blog/<slug>.md and <slug>.es.md',
+    posts: postFiles(locales),
+  },
+});
+
+/** The language switch names every language of the site by its short label (EN, ES, 中文), in every dictionary. */
+const withLanguageLabels = (copy, locales) => ({
+  ...copy,
+  langSwitcher: {
+    ...copy.langSwitcher,
+    ...Object.fromEntries(locales.map((locale) => [locale, LOCALE_META[locale].short])),
   },
 });
 
 /** Share images per language: the name over the brand, with the slogan of that language. */
-const shareImages = ({ name, slogan, brand }) =>
-  LOCALES.map((locale) => ({
+const shareImages = ({ name, slogan, brand, locales }) =>
+  locales.map((locale) => ({
     path: `public/brand/og-default-${locale}.jpg`,
-    content: svgToJpeg(ogSvg({ name, tagline: slogan[locale], brand }), OG_WIDTH),
+    content: svgToJpeg(ogSvg({ name, tagline: slogan[shareTaglineLocale(locale)], brand }), OG_WIDTH),
   }));
 
+/** The site's words in each language: a language without its own falls back to English, and says so. */
+const siteWords = (options, locales) => {
+  const description = Object.fromEntries(
+    locales.map((locale) => [
+      locale,
+      (locale !== 'en' && options[fieldFor('description', locale)]) || options.description,
+    ]),
+  );
+  const slogan = Object.fromEntries(
+    locales.map((locale) => [
+      locale,
+      locale === 'en'
+        ? options.slogan || firstSentence(options.description)
+        : options[fieldFor('slogan', locale)] || options.slogan || firstSentence(description[locale]),
+    ]),
+  );
+  const warnings = locales
+    .filter((locale) => locale !== 'en' && !options[fieldFor('description', locale)])
+    .map(
+      (locale) =>
+        `${LOCALE_META[locale].englishName} copy fell back to English for the description; pass --description-${locale} with the ${LOCALE_META[locale].englishName} sentence`,
+    );
+  return { description, slogan, warnings };
+};
+
+/** The home's h1 in each language, when the person wrote one: `{ titleEn, titleEs, … }` for `add section`. */
+const heroTitles = (options, locales) =>
+  options.heroTitle
+    ? Object.fromEntries(
+        locales.map((locale) => [
+          fieldFor('title', locale),
+          locale === 'en' ? options.heroTitle : options[fieldFor('heroTitle', locale)] || options.heroTitle,
+        ]),
+      )
+    : {};
+
 /**
- * `create landing`: the Mi Retail landing frame (header, footer, language, SEO, sticky call to action) in English and
- * Spanish, its home hero and closing call to action, contact and legal pages, the brand files and the layers the
+ * `create landing`: the Mi Retail landing frame (header, footer, language, SEO, sticky call to action) in every
+ * language of the site (English and Spanish unless `locales` says otherwise), its home hero and closing call to action, contact and legal pages, the brand files and the layers the
  * person chose. The blog starts empty: posts come from `add blog-post`. Everything goes to the virtual tree; nothing touches the disk until the plan is applied.
  */
 export default async function landingGenerator(tree, options) {
@@ -150,6 +222,7 @@ export default async function landingGenerator(tree, options) {
     });
   }
 
+  const locales = resolveLocales(options);
   const directory = resolveTargetDirectory(tree, { directory: options.directory, slug });
   const layerIds = activeLayerIds(options);
   const layers = layerIds.map(loadLayer);
@@ -162,15 +235,12 @@ export default async function landingGenerator(tree, options) {
 
   const domain = options.domain || `${slug}.com`;
   const url = `https://${domain}`;
-  const description = { en: options.description, es: options.descriptionEs || options.description };
-  const slogan = {
-    en: options.slogan || firstSentence(options.description),
-    es: options.sloganEs || options.slogan || firstSentence(description.es),
-  };
+  const { description, slogan, warnings } = siteWords(options, locales);
+  const localeData = localeTemplateData(locales);
   const fonts = { display: options.displayFont, body: options.bodyFont, mono: options.monoFont };
   const palette = landingPalette(options);
   const brand = resolveBrand({ mode: 'default', colors: { primary: palette.brand, header: palette.brand } });
-  const categories = flags.blog ? parseCategories(options.blogCategories) : null;
+  const categories = flags.blog ? parseCategories(options.blogCategories, locales) : null;
   const contact = {
     sales: options.salesEmail || `sales@${domain}`,
     support: options.supportEmail || `support@${domain}`,
@@ -189,7 +259,9 @@ export default async function landingGenerator(tree, options) {
     slogan,
     palette,
     fonts,
-    fontsHref: fontsHref(fonts),
+    fontsHref: fontsHref(fonts, { cjk: localeData.cjk }),
+    // Chinese glyphs come from the system's CJK font (or Noto Sans SC) right after the brand's Latin family.
+    cjkFallbacks: localeData.cjk ? `${CJK_FALLBACKS.join(', ')}, ` : '',
     themeColor: palette.brand,
     social: { twitter: options.twitter || '', linkedin: options.linkedin || '' },
     contact,
@@ -197,7 +269,8 @@ export default async function landingGenerator(tree, options) {
     auth: { signIn: options.signInUrl || '', signUp: options.signUpUrl || '' },
     categories: categories || [],
     layers: flags,
-    ...startingNavigation(flags),
+    ...startingNavigation(flags, locales),
+    ...localeData,
     quote,
   };
 
@@ -213,6 +286,16 @@ export default async function landingGenerator(tree, options) {
     for (const file of renderDirectory(layer.filesDir, data)) {
       files.create(file.path, file.content);
     }
+
+    if (!fs.existsSync(layer.localeFilesDir)) {
+      continue;
+    }
+
+    for (const locale of locales) {
+      for (const file of renderDirectory(layer.localeFilesDir, { ...data, locale })) {
+        files.create(file.path, file.content);
+      }
+    }
   }
 
   files.create('package.json', composePackageJson({ slug, description: description.en, layers, stack: STACK }));
@@ -223,7 +306,7 @@ export default async function landingGenerator(tree, options) {
   files.create('.env.local', '');
 
   const today = new Date().toISOString().slice(0, 10);
-  for (const locale of LOCALES) {
+  for (const locale of locales) {
     const tokens = {
       name: options.name,
       slogan: slogan[locale],
@@ -232,17 +315,25 @@ export default async function landingGenerator(tree, options) {
       date: today,
     };
     const copy = fillTokens(mergeCopy(...layers.map((layer) => layer.copy[locale])), tokens);
-    files.create(LANDING_FILES.copy(locale), copyModule(locale, copy));
+    files.create(LANDING_FILES.copy(locale), copyModule(locale, withLanguageLabels(copy, locales), locales));
   }
 
-  const manifest = loomManifest({ options, slug, url, layerIds, brand, palette, categories, slogan, description });
+  const manifest = loomManifest({
+    options,
+    slug,
+    url,
+    layerIds,
+    brand,
+    palette,
+    categories,
+    slogan,
+    description,
+    locales,
+  });
   files.create(LANDING_FILES.manifest, stringifyJson(manifest));
 
   const context = { project: manifest, directory };
-  const heroTitle = options.heroTitle
-    ? { titleEn: options.heroTitle, titleEs: options.heroTitleEs || options.heroTitle }
-    : {};
-  await sectionGenerator(tree, { page: 'home', kind: 'hero', id: 'hero', ...heroTitle }, context);
+  await sectionGenerator(tree, { page: 'home', kind: 'hero', id: 'hero', ...heroTitles(options, locales) }, context);
   await sectionGenerator(tree, { page: 'home', kind: 'final-cta', id: 'final-cta' }, context);
   const artwork = {
     logo: readInputFile(tree.root, options.logo, 'logo'),
@@ -256,7 +347,7 @@ export default async function landingGenerator(tree, options) {
     startUrl: `/${options.defaultLocale}/`,
     ...artwork,
   }).filter((file) => !file.path.endsWith('/og-default.jpg'));
-  for (const file of [...brandFiles, ...shareImages({ name: options.name, slogan, brand })]) {
+  for (const file of [...brandFiles, ...shareImages({ name: options.name, slogan, brand, locales })]) {
     files.create(file.path, file.content);
   }
 
@@ -266,9 +357,6 @@ export default async function landingGenerator(tree, options) {
     }
   }
 
-  const warnings = options.descriptionEs
-    ? []
-    : ['Spanish copy fell back to English for the description; pass --description-es with the Spanish sentence'];
   return {
     warnings,
     project: { directory, kind: 'landing', slug, url, layers: layerIds, brand },

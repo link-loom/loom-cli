@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/astro-generators/copy",
   "title": "Copy",
-  "description": "Adds one text to both dictionaries of the landing (src/data/copy/en.ts and es.ts) under a dotted key, so a component reads it as getCopy(locale).<key>. With --replace it rewrites a text that already exists (a generated one included). Write the Spanish natively, in neutral Spanish with \"tú\".",
+  "description": "Adds one text to every dictionary of the landing (src/data/copy/en.ts, es.ts and, when loom.json lists zh, zh.ts) under a dotted key, so a component reads it as getCopy(locale).<key>. With --replace it rewrites a text that already exists (a generated one included). Write the Spanish natively, in neutral Spanish with \"tú\", and the Chinese natively in Simplified Chinese.",
   "type": "object",
   "additionalProperties": false,
   "required": ["key", "en", "es"],
@@ -16,10 +16,16 @@
     },
     "en": { "type": "string", "minLength": 1, "description": "The text in English", "x-order": 2 },
     "es": { "type": "string", "minLength": 1, "description": "The text in Spanish", "x-order": 3 },
+    "zh": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The text in Simplified Chinese (zh-CN): required when the site has Chinese, ignored otherwise",
+      "x-order": 4
+    },
     "replace": {
       "type": "boolean",
       "default": false,
-      "description": "Rewrite the key when it already exists, in both dictionaries (needs --yes, since it modifies them)"
+      "description": "Rewrite the key when it already exists, in every dictionary (needs --yes, since it modifies them)"
     }
   }
 }

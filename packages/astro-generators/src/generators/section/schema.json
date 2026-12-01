@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/astro-generators/section",
   "title": "Section",
-  "description": "Adds a section to a page of a landing, from the standard kinds: hero, page-hero, logos, cards, split, faq, prose, final-cta, page-cta. Writes the section component in src/views/<page>/sections/, its copy in both languages under <page>.<id>, and lists it in the page (before the closing call to action). Mark the highlighted words of a hero or final-cta title with *asterisks*.",
+  "description": "Adds a section to a page of a landing, from the standard kinds: hero, page-hero, logos, cards, split, faq, prose, final-cta, page-cta. Writes the section component in src/views/<page>/sections/, its copy in every language of the site under <page>.<id>, and lists it in the page (before the closing call to action). Mark the highlighted words of a hero or final-cta title with *asterisks*.",
   "type": "object",
   "additionalProperties": false,
   "required": ["page", "kind"],
@@ -42,6 +42,10 @@
       "type": "string",
       "description": "The label in Spanish"
     },
+    "eyebrowZh": {
+      "type": "string",
+      "description": "The label in Simplified Chinese"
+    },
     "titleEn": {
       "type": "string",
       "description": "Title in English; in a hero or final-cta, *asterisks* mark the highlighted words",
@@ -60,6 +64,10 @@
       },
       "x-order": 5
     },
+    "titleZh": {
+      "type": "string",
+      "description": "Title in Simplified Chinese (zh-CN), written natively; only for a site with Chinese"
+    },
     "deckEn": {
       "type": "string",
       "description": "The sentence under the title, in English"
@@ -67,6 +75,10 @@
     "deckEs": {
       "type": "string",
       "description": "The sentence under the title, in Spanish"
+    },
+    "deckZh": {
+      "type": "string",
+      "description": "The sentence under the title, in Simplified Chinese"
     },
     "itemsEn": {
       "type": "array",
@@ -84,6 +96,14 @@
       "description": "The same items in Spanish, in the same order",
       "x-split": false
     },
+    "itemsZh": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The same items in Simplified Chinese, in the same order; only for a site with Chinese",
+      "x-split": false
+    },
     "primaryEn": {
       "type": "string",
       "description": "Label of the main button (hero, final-cta, page-cta), in English"
@@ -92,6 +112,10 @@
       "type": "string",
       "description": "Label of the main button, in Spanish"
     },
+    "primaryZh": {
+      "type": "string",
+      "description": "Label of the main button, in Simplified Chinese"
+    },
     "secondaryEn": {
       "type": "string",
       "description": "Label of the second button, in English"
@@ -99,6 +123,10 @@
     "secondaryEs": {
       "type": "string",
       "description": "Label of the second button, in Spanish"
+    },
+    "secondaryZh": {
+      "type": "string",
+      "description": "Label of the second button, in Simplified Chinese"
     },
     "secondaryPath": {
       "type": "string",
@@ -132,6 +160,10 @@
     "imageAltEs": {
       "type": "string",
       "description": "What the image shows, in Spanish"
+    },
+    "imageAltZh": {
+      "type": "string",
+      "description": "What the image shows, in Simplified Chinese"
     },
     "logos": {
       "type": "array",

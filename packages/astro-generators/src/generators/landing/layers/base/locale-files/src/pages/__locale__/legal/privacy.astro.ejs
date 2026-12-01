@@ -1,0 +1,8 @@
+---
+import LegalPage from '@components/page/LegalPage.astro';
+import { getCopy } from '@utils/copy';
+
+const document = getCopy(<%- quote(locale) %>).legal.privacy;
+---
+
+<LegalPage locale="<%- locale %>" document={document} alternateLocales={{ <%- alternatesOf('/legal/privacy') %> }} />

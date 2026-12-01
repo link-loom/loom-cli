@@ -3,9 +3,9 @@
  * once and the header, the footer, the SEO tags and the structured data follow.
  */
 
-export type Locale = 'en' | 'es';
+export type Locale = <%- locales.map(quote).join(' | ') %>;
 
-export const LOCALES: readonly Locale[] = ['en', 'es'] as const;
+export const LOCALES: readonly Locale[] = [<%- locales.map(quote).join(', ') %>] as const;
 
 export const SITE = {
   name: <%- quote(name) %>,
@@ -15,13 +15,15 @@ export const SITE = {
   locales: LOCALES,
 
   slogan: {
-    en: <%- quote(slogan.en) %>,
-    es: <%- quote(slogan.es) %>,
+<% locales.forEach((locale) => { -%>
+    <%- locale %>: <%- quote(slogan[locale]) %>,
+<% }) -%>
   },
 
   description: {
-    en: <%- quote(description.en) %>,
-    es: <%- quote(description.es) %>,
+<% locales.forEach((locale) => { -%>
+    <%- locale %>: <%- quote(description[locale]) %>,
+<% }) -%>
   },
 
   brand: {
@@ -31,8 +33,9 @@ export const SITE = {
   },
 
   ogImage: {
-    en: '/brand/og-default-en.jpg',
-    es: '/brand/og-default-es.jpg',
+<% locales.forEach((locale) => { -%>
+    <%- locale %>: '/brand/og-default-<%- locale %>.jpg',
+<% }) -%>
   } as Record<Locale, string>,
   themeColor: <%- quote(themeColor) %>,
   fontsHref: <%- quote(fontsHref) %>,

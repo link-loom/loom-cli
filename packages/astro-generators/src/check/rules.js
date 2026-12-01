@@ -1,8 +1,8 @@
 import { CHECK_SEVERITIES, walkAst } from '@link-loom/devkit';
 
+import { LOCALE_META, listJoin, projectLocales } from '../generators/shared/locales.js';
 import { lineAt, splitAstro, withoutExpressions } from './astro-source.js';
 
-const LOCALES = Object.freeze(['en', 'es']);
 // The tokens themselves, and the browser's theme colour (a meta tag needs the literal).
 const COLOR_SOURCES = Object.freeze(['src/styles/_tokens.scss', 'src/data/site.ts']);
 const COLOR = /(?<![\w&-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
@@ -11,38 +11,79 @@ const inEditor = (file) => file.startsWith('src/editor/') || file.startsWith('in
 
 // --- structure ---------------------------------------------------------------------------------------------------
 
-const PLACES = Object.freeze([
-  { pattern: /^src\/pages\/(en|es)\/.+\.(astro|ts)$/ },
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** `\.es|\.zh`: the file name suffixes of the posts in languages other than English. */
+const postSuffixes = (locales) =>
+  locales
+    .map((locale) => LOCALE_META[locale].suffix)
+    .filter(Boolean)
+    .map(escapeRegExp)
+    .join('|');
+
+const KEBAB = /^[a-z][a-z0-9-]*$/;
+const DEFAULT_COMPONENT_AREAS = Object.freeze(['layout', 'page', 'seo', 'ui', 'blog', 'search']);
+
+/**
+ * What a project adds to the conventions in loom.json, `check`: more component areas (`componentAreas`, e.g. a docs
+ * site's `docs`, `mdx`, `reference`) and more content collections (`contentCollections`, e.g. `docs`), each a
+ * kebab-case name.
+ */
+const projectConventions = (manifest) => {
+  const declared = (key) =>
+    Array.isArray(manifest?.check?.[key]) ? manifest.check[key].filter((name) => KEBAB.test(name)) : [];
+  return {
+    componentAreas: [...new Set([...DEFAULT_COMPONENT_AREAS, ...declared('componentAreas')])],
+    contentCollections: declared('contentCollections'),
+  };
+};
+
+/** Where each file belongs; the page folders and the post suffixes are the site's languages. */
+const placesFor = (locales, { componentAreas, contentCollections }) => [
+  { pattern: new RegExp(`^src\\/pages\\/(${locales.join('|')})\\/.+\\.(astro|ts)$`) },
   { pattern: /^src\/pages\/(index|404)\.astro$/ },
   { pattern: /^src\/pages\/[a-z0-9.-]+\.txt\.ts$/ },
-  { pattern: /^src\/components\/(layout|page|seo|ui|blog|search)\/[A-Z][A-Za-z]+\.(astro|tsx)$/ },
+  // Endpoints that publish data (JSON, Markdown, text, XML) for machines, anywhere under src/pages.
+  { pattern: /^src\/pages\/([a-z0-9.-]+\/)*[a-z0-9.\-[\]]+\.(json|md|txt|xml)\.ts$/ },
+  { pattern: new RegExp(`^src\\/components\\/(${componentAreas.join('|')})\\/[A-Z][A-Za-z]+\\.(astro|tsx)$`) },
   { pattern: /^src\/views\/[a-z][a-z0-9-]*\/[A-Z][A-Za-z]+Page\.astro$/ },
   { pattern: /^src\/views\/[a-z][a-z0-9-]*\/sections\.ts$/ },
   { pattern: /^src\/views\/[a-z][a-z0-9-]*\/sections\/[A-Z][A-Za-z0-9]+\.astro$/ },
   { pattern: /^src\/views\/types\.ts$/ },
   { pattern: /^src\/layouts\/[A-Z][A-Za-z]+Layout\.astro$/ },
-  { pattern: /^src\/data\/.+\.ts$/ },
+  { pattern: /^src\/data\/.+\.(ts|json)$/ },
   { pattern: /^src\/utils\/[a-z][a-z0-9-]*\.ts$/ },
   { pattern: /^src\/scripts\/[a-z][a-z0-9-]*\.ts$/ },
   { pattern: /^src\/styles\/.+\.scss$/ },
-  { pattern: /^src\/content\/(config\.ts|blog\/(\.gitkeep|[a-z0-9][a-z0-9-]*(\.es)?\.md))$/ },
+  {
+    pattern: new RegExp(
+      `^src\\/content\\/(config\\.ts|blog\\/(\\.gitkeep|[a-z0-9][a-z0-9-]*(${postSuffixes(locales)})?\\.md))$`,
+    ),
+  },
+  // Astro 5 content config and the collections the project declares.
+  { pattern: /^src\/content\.config\.ts$/ },
+  ...(contentCollections.length
+    ? [{ pattern: new RegExp(`^src\\/content\\/(${contentCollections.join('|')})\\/.+\\.(md|mdx)$`) }]
+    : []),
   { pattern: /^src\/editor\// },
   // The site's own SVG icons, for astro-icon (`<Icon name="local-name" />`).
   { pattern: /^src\/icons\/([a-z0-9-]+\.svg|\.gitkeep)$/ },
-]);
+];
 
 export const structureRule = {
   id: 'structure',
   severity: CHECK_SEVERITIES.error,
   summary: 'Each file sits where the conventions put it (pages, views and sections, components, data, utils)',
-  run: (project) =>
-    project.targets
-      .filter((file) => file.startsWith('src/') && !PLACES.some((place) => place.pattern.test(file)))
+  run: (project) => {
+    const locales = projectLocales(project.manifest);
+    const places = placesFor(locales, projectConventions(project.manifest));
+    return project.targets
+      .filter((file) => file.startsWith('src/') && !places.some((place) => place.pattern.test(file)))
       .map((file) => ({
         file,
-        message:
-          'Out of place: a page goes in src/pages/<en|es>/, what it shows in src/views/<page>/, shared blocks in src/components/<area>/',
-      })),
+        message: `Out of place: a page goes in src/pages/<${locales.join('|')}>/, what it shows in src/views/<page>/, shared blocks in src/components/<area>/`,
+      }));
+  },
 };
 
 // --- pages ---------------------------------------------------------------------------------------------------------
@@ -55,18 +96,26 @@ const localizedPages = (project, locale) =>
 export const mirroredPagesRule = {
   id: 'mirrored-pages',
   severity: CHECK_SEVERITIES.error,
-  summary: 'Every page exists in English and in Spanish',
-  run: (project) =>
-    LOCALES.flatMap((locale) => {
-      const other = LOCALES.find((candidate) => candidate !== locale);
-      const theirs = new Set(localizedPages(project, other));
-      return localizedPages(project, locale)
-        .filter((page) => !theirs.has(page))
-        .map((page) => ({
-          file: `src/pages/${locale}/${page}`,
-          message: `Has no ${other} twin (src/pages/${other}/${page}): create pages with \`link-loom add page\``,
-        }));
-    }),
+  summary: 'Every page exists in every language of the site (loom.json locales)',
+  run: (project) => {
+    const locales = projectLocales(project.manifest);
+    const pages = Object.fromEntries(locales.map((locale) => [locale, new Set(localizedPages(project, locale))]));
+    return locales.flatMap((locale) =>
+      [...pages[locale]].flatMap((page) => {
+        const missing = locales.filter((other) => other !== locale && !pages[other].has(page));
+        if (!missing.length) {
+          return [];
+        }
+
+        return [
+          {
+            file: `src/pages/${locale}/${page}`,
+            message: `Has no ${listJoin(missing, 'or')} twin${missing.length === 1 ? '' : 's'} (${missing.map((other) => `src/pages/${other}/${page}`).join(', ')}): create pages with \`link-loom add page\``,
+          },
+        ];
+      }),
+    );
+  },
 };
 
 const pageExists = (project, path) => {
@@ -153,27 +202,35 @@ const copyKeys = (ast) => {
 export const copyParityRule = {
   id: 'copy-parity',
   severity: CHECK_SEVERITIES.error,
-  summary: 'en.ts and es.ts have exactly the same keys',
+  summary: 'The dictionaries of src/data/copy (one per language of loom.json) have exactly the same keys',
   run: (project) => {
+    const locales = projectLocales(project.manifest);
     const keys = Object.fromEntries(
-      LOCALES.map((locale) => [locale, copyKeys(project.ast(`src/data/copy/${locale}.ts`))]),
+      locales.map((locale) => [locale, new Set(copyKeys(project.ast(`src/data/copy/${locale}.ts`)))]),
     );
-    return LOCALES.flatMap((locale) => {
-      const other = LOCALES.find((candidate) => candidate !== locale);
-      return keys[other]
-        .filter((key) => !keys[locale].includes(key))
-        .map((key) => ({ file: `src/data/copy/${locale}.ts`, message: `Missing "${key}", which ${other}.ts has` }));
-    });
+    const allKeys = [...new Set(locales.flatMap((locale) => [...keys[locale]]))];
+    return locales.flatMap((locale) =>
+      allKeys
+        .filter((key) => !keys[locale].has(key))
+        .map((key) => {
+          const owners = locales.filter((other) => keys[other].has(key)).map((other) => `${other}.ts`);
+          return {
+            file: `src/data/copy/${locale}.ts`,
+            message: `Missing "${key}", which ${listJoin(owners)} ${owners.length === 1 ? 'has' : 'have'}`,
+          };
+        }),
+    );
   },
 };
 
-const TEXT_ATTRIBUTES = /\b(alt|title|aria-label|placeholder)="([^"]*[A-Za-zÀ-ÿ][^"]*)"/g;
-const TEXT_NODE = />([^<>]*[A-Za-zÀ-ÿ][^<>]*)</g;
+// Letters of the site's languages: Latin (with accents) and the CJK unified ideographs of Chinese.
+const TEXT_ATTRIBUTES = /\b(alt|title|aria-label|placeholder)="([^"]*[A-Za-zÀ-ÿ\u4e00-\u9fff][^"]*)"/g;
+const TEXT_NODE = />([^<>]*[A-Za-zÀ-ÿ\u4e00-\u9fff][^<>]*)</g;
 
 export const copyRule = {
   id: 'copy',
   severity: CHECK_SEVERITIES.error,
-  summary: 'No visible text written in a template: it comes from src/data/copy/{en,es}.ts',
+  summary: 'No visible text written in a template: it comes from src/data/copy/<locale>.ts',
   run: (project) =>
     project.targets
       .filter((file) => isAstro(file) && file.startsWith('src/') && !inEditor(file))

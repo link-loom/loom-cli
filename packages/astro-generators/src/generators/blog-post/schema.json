@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/astro-generators/blog-post",
   "title": "Blog post",
-  "description": "Adds a blog post in both languages: src/content/blog/<slug>.md (English) and <slug>.es.md (Spanish), with the same base_slug so /en/blog/<slug> and /es/blog/<slug> are each other's translation. Write the Spanish natively, in neutral Spanish with \"tú\".",
+  "description": "Adds a blog post in every language of the site: src/content/blog/<slug>.md (English), <slug>.es.md (Spanish) and, when loom.json lists zh, <slug>.zh.md (Simplified Chinese), all with the same base_slug so /<locale>/blog/<slug> are each other's translation. Write the Spanish natively, in neutral Spanish with \"tú\", and the Chinese natively in Simplified Chinese.",
   "type": "object",
   "additionalProperties": false,
   "required": ["slug", "titleEn"],
@@ -36,6 +36,10 @@
       },
       "x-order": 3
     },
+    "titleZh": {
+      "type": "string",
+      "description": "Title in Simplified Chinese (zh-CN); only for a site with Chinese"
+    },
     "descriptionEn": {
       "type": "string",
       "description": "One-sentence summary in English: listing card and meta description"
@@ -44,6 +48,10 @@
       "type": "string",
       "description": "The summary in Spanish"
     },
+    "descriptionZh": {
+      "type": "string",
+      "description": "The summary in Simplified Chinese"
+    },
     "bodyEn": {
       "type": "string",
       "description": "Markdown body in English (## for sections). Defaults to a short placeholder to replace"
@@ -51,6 +59,10 @@
     "bodyEs": {
       "type": "string",
       "description": "Markdown body in Spanish"
+    },
+    "bodyZh": {
+      "type": "string",
+      "description": "Markdown body in Simplified Chinese"
     },
     "category": {
       "type": "string",
@@ -87,7 +99,7 @@
     "replace": {
       "type": "boolean",
       "default": false,
-      "description": "Write the post again when it exists, in both languages (needs --yes)"
+      "description": "Write the post again when it exists, in every language (needs --yes)"
     }
   },
   "examples": [

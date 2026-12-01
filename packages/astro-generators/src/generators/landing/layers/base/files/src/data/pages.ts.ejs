@@ -1,5 +1,5 @@
 /*
- * Every page of the site with its title in both languages: the breadcrumb (and its structured data) names each step
+ * Every page of the site with its title in <%- everyLanguage %>: the breadcrumb (and its structured data) names each step
  * of a path from here. `npx link-loom add page` registers new pages.
  */
 import type { Label } from '@data/nav';
@@ -11,5 +11,5 @@ export interface PageEntry {
 }
 
 export const PAGES: PageEntry[] = [<% pages.forEach((page) => { %>
-  { id: <%- quote(page.id) %>, path: <%- quote(page.path) %>, title: { en: <%- quote(page.title.en) %>, es: <%- quote(page.title.es) %> } },<% }) %>
+  { id: <%- quote(page.id) %>, path: <%- quote(page.path) %>, title: <%- labelOf(page.title, quote) %> },<% }) %>
 ];

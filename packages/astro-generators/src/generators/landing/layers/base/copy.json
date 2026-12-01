@@ -10,7 +10,7 @@
       "signUp": "Get started",
       "getStarted": "Get started"
     },
-    "langSwitcher": { "label": "Change language", "en": "EN", "es": "ES" },
+    "langSwitcher": { "label": "Change language" },
     "stickyCta": { "label": "Get started" },
     "finalCta": {
       "h2": "Ready to see {name} at work?",
@@ -96,7 +96,7 @@
       "signUp": "Empieza ahora",
       "getStarted": "Empieza ahora"
     },
-    "langSwitcher": { "label": "Cambiar idioma", "en": "EN", "es": "ES" },
+    "langSwitcher": { "label": "Cambiar idioma" },
     "stickyCta": { "label": "Empieza ahora" },
     "finalCta": {
       "h2": "¿Listo para ver {name} en acción?",
@@ -167,6 +167,118 @@
             "p": "Lo que pones en {name} sigue siendo tuyo. Solo lo procesamos para prestar el servicio."
           },
           { "h": "Contacto", "p": "Preguntas sobre estos términos: {supportEmail}." }
+        ]
+      }
+    }
+  },
+  "zh": {
+    "nav": {
+      "home": "首页",
+      "skipToContent": "跳到主要内容",
+      "openMenu": "打开菜单",
+      "closeMenu": "关闭菜单",
+      "primaryNav": "主菜单",
+      "signIn": "登录",
+      "signUp": "立即开始",
+      "getStarted": "立即开始"
+    },
+    "langSwitcher": {
+      "label": "切换语言"
+    },
+    "stickyCta": {
+      "label": "立即开始"
+    },
+    "finalCta": {
+      "h2": "准备好看看 {name} 如何运转了吗？",
+      "deck": "{description}",
+      "primary": "立即开始",
+      "secondary": "联系我们"
+    },
+    "footer": {
+      "tagline": "{slogan}",
+      "rights": "© {year} {name}。保留所有权利。",
+      "navLabel": "网站地图"
+    },
+    "notFound": {
+      "title": "页面未找到",
+      "copy": "你要访问的页面不存在。",
+      "home": "返回中文首页"
+    },
+    "home": {
+      "meta": {
+        "title": "{name}：{slogan}",
+        "description": "{description}"
+      }
+    },
+    "contact": {
+      "meta": {
+        "title": "联系我们",
+        "description": "与 {name} 团队取得联系。"
+      },
+      "eyebrow": "联系我们",
+      "title": "与我们交流",
+      "deck": "告诉我们你的需求，我们会安排合适的同事与你联系。",
+      "formTitle": "给我们留言",
+      "formNote": "我们会在一个工作日内回复。",
+      "fields": {
+        "name": "姓名",
+        "email": "工作邮箱",
+        "company": "公司",
+        "message": "我们能为你做些什么？",
+        "submit": "提交",
+        "privacy": "提交即表示你同意我们的隐私政策。我们绝不会共享你的数据。"
+      },
+      "channels": {
+        "label": "发送邮件",
+        "sales": "销售咨询",
+        "support": "技术支持"
+      }
+    },
+    "legal": {
+      "privacy": {
+        "meta": {
+          "title": "隐私政策",
+          "description": "{name} 如何处理你的数据。"
+        },
+        "eyebrow": "法律信息",
+        "title": "隐私政策",
+        "lastUpdated": "最后更新：{date}",
+        "body": [
+          {
+            "h": "我们收集的信息",
+            "p": "你在注册或联系我们时提供的信息（姓名、工作邮箱、公司），以及运行服务所必需的使用数据。"
+          },
+          {
+            "h": "我们如何使用这些信息",
+            "p": "用于提供和改进 {name}、回应你的请求并保障服务安全。我们不会出售你的数据。"
+          },
+          {
+            "h": "你的权利",
+            "p": "你可以发送邮件至 {supportEmail}，要求查看、更正或删除你的数据。"
+          }
+        ]
+      },
+      "terms": {
+        "meta": {
+          "title": "服务条款",
+          "description": "使用 {name} 的条款。"
+        },
+        "eyebrow": "法律信息",
+        "title": "服务条款",
+        "lastUpdated": "最后更新：{date}",
+        "body": [
+          {
+            "h": "使用服务",
+            "p": "请依法并在所选套餐范围内使用 {name}。你需对所在组织的账号负责。"
+          },
+          {
+            "h": "你的内容",
+            "p": "你在 {name} 中存放的内容始终归你所有。我们仅为提供服务而处理这些内容。"
+          },
+          {
+            "h": "联系方式",
+            "p": "如对本条款有疑问，请联系：{supportEmail}。"
+          }
         ]
       }
     }

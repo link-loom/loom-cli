@@ -3,7 +3,7 @@
 <%= description.en %>
 
 The landing page of <%= name %>, created with [`@link-loom/cli`](https://github.com/link-loom/loom-cli): Astro, static,
-English and Spanish under `/en/` and `/es/`, SEO and structured data on every page<%= layers.blog ? ', a blog' : '' %><%= layers.search ? ', full-text search (Pagefind)' : '' %><%= layers.editor ? ' and a blog editor that runs in development only' : '' %>.
+<%- listJoin(locales.map((locale) => localeMeta[locale].englishName)) %> under <%- listJoin(locales.map((locale) => `\`/${locale}/\``)) %>, SEO and structured data on every page<%= layers.blog ? ', a blog' : '' %><%= layers.search ? ', full-text search (Pagefind)' : '' %><%= layers.editor ? ' and a blog editor that runs in development only' : '' %>.
 
 ## Run it
 
@@ -33,7 +33,7 @@ Use the CLI so every piece follows the same standard:
 
 ```bash
 npx link-loom describe --project
-npx link-loom add page --path /company --title-en Company --title-es Compañía --nav footer:company
+npx link-loom add page --path /company --title-en Company<%- locales.includes('es') ? ' --title-es Compañía' : '' %><%- locales.includes('zh') ? ' --title-zh 公司' : '' %> --nav footer:company
 npx link-loom add section --page home --kind cards --id benefits
 ```
 

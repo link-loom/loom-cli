@@ -25,15 +25,26 @@ export const COMBINATIONS = Object.freeze({
   'no-editor': ['--no-editor'],
   'no-search': ['--no-search'],
   base: ['--no-blog', '--no-editor', '--no-search'],
+  // Every layer in English, Spanish and Simplified Chinese.
+  zh: ['--locales', 'en,es,zh', '--description-zh', '你的业务运营中心。'],
 });
+
+const isChinese = (flags) => flags.includes('en,es,zh');
 
 const GATES = Object.freeze(['check', 'astro check', 'build']);
 
-/** One piece per `add` generator, as an agent would ask for it; `layer` skips it where the layer is missing. */
+/**
+ * One piece per `add` generator, as an agent would ask for it; `layer` skips it where the layer is missing, and `zh`
+ * holds the Chinese flags a site with Chinese adds.
+ */
 export const PIECES = Object.freeze([
-  { args: ['page', '--path', '/pricing', '--title-en', 'Pricing', '--title-es', 'Precios', '--nav', 'header'] },
+  {
+    args: ['page', '--path', '/pricing', '--title-en', 'Pricing', '--title-es', 'Precios', '--nav', 'header'],
+    zh: ['--title-zh', '价格'],
+  },
   {
     args: ['page', '--path', '/company', '--title-en', 'Company', '--title-es', 'Compañía', '--nav', 'footer:company'],
+    zh: ['--title-zh', '公司'],
   },
   {
     args: [
@@ -59,6 +70,13 @@ export const PIECES = Object.freeze([
       '--icons',
       'verified-user,visibility',
     ],
+    zh: [
+      '--title-zh',
+      '可归属、可追溯、可审计。',
+      '--items-zh',
+      '谁|每个操作都有执行者。',
+      '为什么|每项决策都保留理由。',
+    ],
   },
   { args: ['section', '--page', 'home', '--kind', 'logos', '--logos', 'Acme=/brand/favicon.svg'] },
   { args: ['section', '--page', 'home', '--kind', 'faq'] },
@@ -67,6 +85,7 @@ export const PIECES = Object.freeze([
   {
     layer: 'blog',
     args: ['blog-post', '--slug', 'why-one-board', '--title-en', 'Why one board', '--title-es', 'Por qué un tablero'],
+    zh: ['--title-zh', '为什么只需要一块看板'],
   },
   {
     args: [
@@ -79,6 +98,7 @@ export const PIECES = Object.freeze([
       'Un solo lugar para el trabajo.',
       '--replace',
     ],
+    zh: ['--zh', '所有工作，集中在一处。'],
   },
 ]);
 
@@ -97,7 +117,8 @@ const dropCli = (projectDir) => {
 
 const addPieces = (projectDir, flags) =>
   PIECES.filter((piece) => !piece.layer || !flags.includes(`--no-${piece.layer}`)).map((piece) => {
-    const outcome = spawnSync(process.execPath, [CLI, 'add', ...piece.args, '--yes', '--json'], {
+    const args = [...piece.args, ...(isChinese(flags) ? piece.zh || [] : [])];
+    const outcome = spawnSync(process.execPath, [CLI, 'add', ...args, '--yes', '--json'], {
       cwd: projectDir,
       encoding: 'utf8',
     });

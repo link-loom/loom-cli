@@ -22,7 +22,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   i18n: {
     defaultLocale: <%- quote(defaultLocale) %>,
-    locales: ['en', 'es'],
+    locales: [<%- locales.map(quote).join(', ') %>],
     routing: { prefixDefaultLocale: true, redirectToDefaultLocale: false },
   },
   integrations: [
@@ -34,9 +34,9 @@ export default defineConfig({
 <% } -%>
     icon({ include: { ic: ['*'] } }),
     sitemap({
-      i18n: { defaultLocale: <%- quote(defaultLocale) %>, locales: { en: 'en-US', es: 'es-ES' } },
+      i18n: { defaultLocale: <%- quote(defaultLocale) %>, locales: { <%- locales.map((locale) => `${locale}: ${quote(localeMeta[locale].bcp47)}`).join(', ') %> } },
       // The editor exists only in development, and search results are not pages worth indexing.
-      filter: (page) => !/\/(editor|api)\//.test(page) && !/\/(en|es)\/search\/?$/.test(page),
+      filter: (page) => !/\/(editor|api)\//.test(page) && !/\/(<%- locales.join('|') %>)\/search\/?$/.test(page),
     }),
 <% if (layers.search) { -%>
     pagefind(),

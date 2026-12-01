@@ -13,7 +13,8 @@ import {
 } from '@link-loom/devkit';
 
 import { landingPalette } from '../landing/compose/palette.js';
-import { LANDING_FILES, LOCALES, readRequired, requireLanding, within } from '../shared/project.js';
+import { LANDING_FILES, readRequired, requireLanding, within } from '../shared/project.js';
+import { projectLocales, shareTaglineLocale } from '../shared/locales.js';
 
 const TOKENS = 'src/styles/_tokens.scss';
 const SITE_FILE = 'src/data/site.ts';
@@ -67,10 +68,11 @@ const brandFilesOf = ({ manifest, brand, artwork }) => [
   }).filter((file) => !file.path.endsWith('/og-default.jpg')),
 ];
 
+/** One share image per language of the site; a language the typeface cannot draw shows the English tagline. */
 const shareImages = ({ manifest, brand, taglines }) =>
-  LOCALES.map((locale) => ({
+  projectLocales(manifest).map((locale) => ({
     path: `public/brand/og-default-${locale}.jpg`,
-    content: svgToJpeg(ogSvg({ name: manifest.name, tagline: taglines[locale], brand }), OG_WIDTH),
+    content: svgToJpeg(ogSvg({ name: manifest.name, tagline: taglines[shareTaglineLocale(locale)], brand }), OG_WIDTH),
   }));
 
 /** `brand colors|logo|assets|og` in a landing: the tokens, the theme colour and every brand file that depends on them. */

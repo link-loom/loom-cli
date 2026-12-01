@@ -1,0 +1,24 @@
+import { findParityGaps } from "@link-loom/react-shell";
+
+<% for (const locale of locales) { -%>
+import <%= locale %> from "@i18n/<%= locale %>";
+<% } -%>
+
+const DICTIONARIES = { <%= locales.join(", ") %> };
+
+describe("copy", () => {
+  it("has the same keys in every language", () => {
+    expect(findParityGaps(DICTIONARIES)).toEqual({});
+  });
+
+  it("has no empty text left in any language", () => {
+    const empty = (tree, prefix = "") =>
+      Object.entries(tree).flatMap(([key, value]) =>
+        typeof value === "object" ? empty(value, `${prefix}${key}.`) : value === "" ? [`${prefix}${key}`] : []
+      );
+
+    for (const copy of Object.values(DICTIONARIES)) {
+      expect(empty(copy).filter((key) => key !== "app.description" && !key.endsWith("heroSubtitle"))).toEqual([]);
+    }
+  });
+});

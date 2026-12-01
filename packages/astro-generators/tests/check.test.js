@@ -21,11 +21,12 @@ const COLLECTION_DIR = fileURLToPath(new URL('..', import.meta.url));
 const schema = readGeneratorSchema(loadCollection(COLLECTION_DIR).generators.landing);
 
 let template;
+let chineseTemplate;
 
 /** A fresh copy of a generated landing on disk, and a way to check it. */
-const freshSite = () => {
+const freshSite = (source = template) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-landing-check-'));
-  fs.cpSync(template, root, { recursive: true });
+  fs.cpSync(source, root, { recursive: true });
   const write = (file, content) => {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), content);
@@ -53,6 +54,21 @@ beforeAll(async () => {
   );
   applyTree(tree);
   template = path.join(cwd, 'acme');
+
+  const chineseCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-landing-template-zh-'));
+  const chineseTree = new VirtualTree({ root: chineseCwd });
+  await landingGenerator(
+    chineseTree,
+    validateOptions(schema, {
+      name: 'Acme',
+      description: 'The operations center for your business.',
+      descriptionEs: 'El centro de operaciones de tu negocio.',
+      descriptionZh: '你的业务运营中心。',
+      locales: ['en', 'es', 'zh'],
+    }),
+  );
+  applyTree(chineseTree);
+  chineseTemplate = path.join(chineseCwd, 'acme');
 });
 
 describe('landing check rules', () => {
@@ -74,6 +90,32 @@ describe('landing check rules', () => {
     expect(problemsOf(report, 'structure').map((problem) => problem.file)).toEqual(['src/components/Card.astro']);
     expect(problemsOf(report, 'mirrored-pages').map((problem) => problem.file)).toEqual(['src/pages/en/pricing.astro']);
     expect(problemsOf(report, 'links')[0].message).toBe('No page serves /missing');
+  });
+
+  it('structure: component areas and content collections declared in loom.json, data and endpoints of a docs site', () => {
+    const site = freshSite();
+    const manifestFile = path.join(site.root, 'loom.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    fs.writeFileSync(
+      manifestFile,
+      JSON.stringify({ ...manifest, check: { componentAreas: ['docs', 'reference'], contentCollections: ['docs'] } }),
+    );
+    site.write('src/components/docs/DocsHeader.astro', '<div />\n');
+    site.write('src/components/reference/FieldTable.astro', '<div />\n');
+    site.write('src/components/mdx/Callout.astro', '<div />\n');
+    site.write('src/content.config.ts', 'export const collections = {};\n');
+    site.write('src/content/docs/en/workflows.mdx', '# Workflows\n');
+    site.write('src/content/notes/en/draft.mdx', '# Draft\n');
+    site.write('src/data/generated/nodes.json', '{}\n');
+    site.write('src/pages/catalog/manifest.json.ts', 'export const GET = () => new Response();\n');
+    site.write('src/pages/en/[...slug].md.ts', 'export const GET = () => new Response();\n');
+    const report = site.check(['structure']);
+
+    expect(
+      problemsOf(report, 'structure')
+        .map((problem) => problem.file)
+        .sort(),
+    ).toEqual(['src/components/mdx/Callout.astro', 'src/content/notes/en/draft.mdx']);
   });
 
   it('sections: a section the page does not list', () => {
@@ -109,6 +151,43 @@ describe('landing check rules', () => {
     ]);
     expect(problemsOf(report, 'images')).toHaveLength(1);
     expect(report.ok).toBe(false);
+  });
+});
+
+describe('landing check rules in a site with Chinese', () => {
+  it('pass on a landing just created with en, es and zh', () => {
+    const report = freshSite(chineseTemplate).check();
+
+    expect(report.checks.filter((entry) => !entry.ok)).toEqual([]);
+  });
+
+  it('mirrored-pages, copy-parity, structure and copy cover zh', () => {
+    const site = freshSite(chineseTemplate);
+    site.write('src/pages/en/pricing.astro', '---\n---\n<div />\n');
+    site.write('src/pages/es/pricing.astro', '---\n---\n<div />\n');
+    site.write('src/content/blog/hello.zh.md', '---\ntitle: "x"\n---\n');
+    site.write('src/content/blog/hello.fr.md', '---\ntitle: "x"\n---\n');
+    site.write('src/components/ui/Banner.astro', '<section><h2>欢迎回来</h2></section>\n');
+    const en = path.join(site.root, 'src/data/copy/en.ts');
+    fs.writeFileSync(
+      en,
+      fs.readFileSync(en, 'utf8').replace('export const COPY = {', "export const COPY = {\n  onlyEnglish: 'Hi',"),
+    );
+    const report = site.check(['mirrored-pages', 'copy-parity', 'structure', 'copy']);
+
+    expect(problemsOf(report, 'mirrored-pages')).toEqual([
+      expect.objectContaining({
+        file: 'src/pages/en/pricing.astro',
+        message: expect.stringContaining('Has no zh twin (src/pages/zh/pricing.astro)'),
+      }),
+      expect.objectContaining({ file: 'src/pages/es/pricing.astro', message: expect.stringContaining('no zh twin') }),
+    ]);
+    expect(problemsOf(report, 'copy-parity')).toEqual([
+      { file: 'src/data/copy/es.ts', message: 'Missing "onlyEnglish", which en.ts has' },
+      { file: 'src/data/copy/zh.ts', message: 'Missing "onlyEnglish", which en.ts has' },
+    ]);
+    expect(problemsOf(report, 'structure').map((problem) => problem.file)).toEqual(['src/content/blog/hello.fr.md']);
+    expect(problemsOf(report, 'copy').map((problem) => problem.message)).toEqual([expect.stringContaining('欢迎回来')]);
   });
 });
 

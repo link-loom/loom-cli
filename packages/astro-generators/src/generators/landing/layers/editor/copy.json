@@ -10,5 +10,11 @@
       "editor": "Editor del blog",
       "editorHint": "Solo en desarrollo: escribe y edita las publicaciones del blog"
     }
+  },
+  "zh": {
+    "footer": {
+      "editor": "博客编辑器",
+      "editorHint": "仅限开发环境：撰写和编辑博客文章"
+    }
   }
 }

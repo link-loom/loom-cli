@@ -1,0 +1,12 @@
+import { getActiveLocale } from "@link-loom/react-shell";
+
+<% for (const locale of locales) { -%>
+import <%= locale %> from "./<%= locale %>.js";
+<% } -%>
+
+export const DICTIONARIES = Object.freeze({ <%= locales.join(", ") %> });
+
+/** The copy of the active locale for code that is not a component (helpers, column definitions). Components use `useCopy`. */
+export const getCopy = () => DICTIONARIES[getActiveLocale()] || en;
+
+export { useCopy, useLocale, getActiveLocale } from "@link-loom/react-shell";

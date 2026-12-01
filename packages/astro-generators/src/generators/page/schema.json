@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/astro-generators/page",
   "title": "Page",
-  "description": "Adds a page of the landing in English and Spanish: src/pages/en/<path>.astro and src/pages/es/<path>.astro render its view (src/views/<id>/), which starts with a page hero and ends with a quiet call to action. Registers its title for the breadcrumb (src/data/pages.ts) and, with --nav, an entry in the header menu or a footer column (src/data/nav.ts). Add more sections with `add section --page <id>`.",
+  "description": "Adds a page of the landing in every language of the site (English and Spanish by default, plus Chinese when loom.json lists zh): src/pages/<locale>/<path>.astro render its view (src/views/<id>/), which starts with a page hero and ends with a quiet call to action. Registers its title for the breadcrumb (src/data/pages.ts) and, with --nav, an entry in the header menu or a footer column (src/data/nav.ts). Add more sections with `add section --page <id>`.",
   "type": "object",
   "additionalProperties": false,
   "required": ["path", "titleEn"],
@@ -41,6 +41,10 @@
       },
       "x-order": 3
     },
+    "titleZh": {
+      "type": "string",
+      "description": "The page's name in Simplified Chinese (zh-CN); only for a site with Chinese"
+    },
     "headlineEn": {
       "type": "string",
       "description": "The h1 of its hero in English, when it should say more than the title"
@@ -49,6 +53,10 @@
       "type": "string",
       "description": "The h1 in Spanish"
     },
+    "headlineZh": {
+      "type": "string",
+      "description": "The h1 in Simplified Chinese"
+    },
     "descriptionEn": {
       "type": "string",
       "description": "Meta description and hero deck, in English (search results show it)"
@@ -56,6 +64,10 @@
     "descriptionEs": {
       "type": "string",
       "description": "Meta description and hero deck, in Spanish"
+    },
+    "descriptionZh": {
+      "type": "string",
+      "description": "Meta description and hero deck, in Simplified Chinese"
     },
     "nav": {
       "type": "string",

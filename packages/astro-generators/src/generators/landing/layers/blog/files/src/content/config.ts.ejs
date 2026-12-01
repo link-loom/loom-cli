@@ -1,0 +1,34 @@
+/*
+ * The blog collection. One post per language:
+<% locales.forEach((locale) => { -%>
+ *   <%- `post-slug${localeMeta[locale].suffix}.md`.padEnd(15) %>  <%- localeMeta[locale].englishName %>
+<% }) -%>
+<% if (locales.length === 2) { -%>
+ * Both carry `base_slug: post-slug`, so the addresses are parallel: /en/blog/post-slug and /<%- locales[1] %>/blog/post-slug.
+ * `npx link-loom add blog-post` writes both.
+<% } else { -%>
+ * All carry `base_slug: post-slug`, so the addresses are parallel: <%- locales.map((locale) => `/${locale}/blog/post-slug`).join(', ') %>.
+ * `npx link-loom add blog-post` writes every one.
+<% } -%>
+ */
+import { defineCollection, z } from 'astro:content';
+import { BLOG_AUTHOR, BLOG_CATEGORIES } from '../data/blog';
+
+const blog = defineCollection({
+  type: 'content',
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pub_date: z.coerce.date(),
+    category: z.enum(BLOG_CATEGORIES).default(BLOG_CATEGORIES[0]),
+    author: z.string().default(BLOG_AUTHOR),
+    cover_image: z.string().optional(),
+    og_image: z.string().optional(),
+    is_draft: z.boolean().default(false),
+    tags: z.array(z.string()).default([]),
+    locale: z.enum([<%- locales.map(quote).join(', ') %>]).default('en'),
+    base_slug: z.string().optional(),
+  }),
+});
+
+export const collections = { blog };

@@ -1,0 +1,107 @@
+import appConfig from "../../src/app.config.js";
+import { THEME_COLORS, THEME_COLORS_DARK } from "../../src/constants/theme.js";
+<% for (const locale of locales) { -%>
+import <%= locale %> from "../../src/i18n/<%= locale %>.js";
+<% } -%>
+
+const DICTIONARIES = { <%= locales.join(", ") %> };
+const FONTS_URL = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap";
+
+const LOADER_STYLE = `
+  #app-loader { position: fixed; inset: 0; z-index: 99999; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1.5rem; background: ${THEME_COLORS.background}; transition: opacity 0.45s ease; }
+  html[data-bs-theme="dark"], html[data-bs-theme="dark"] body, html[data-bs-theme="dark"] #app-loader {
+    background: ${THEME_COLORS_DARK.background}; }
+  html[data-bs-theme="dark"] #app-loader .app-loader__text { color: ${THEME_COLORS_DARK.textTertiary}; }
+  #app-loader .app-loader__mark--dark, html[data-bs-theme="dark"] #app-loader .app-loader__mark--light { display: none; }
+  html[data-bs-theme="dark"] #app-loader .app-loader__mark--dark { display: block; }
+  #app-loader.app-loader--hidden { opacity: 0; pointer-events: none; }
+  #app-loader .app-loader__mark { width: 190px; height: auto; animation: app-loader-breathe 2s ease-in-out infinite; }
+  #app-loader .app-loader__text { font: 600 11px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.08em;
+    text-transform: uppercase; color: ${THEME_COLORS.textTertiary}; }
+  @keyframes app-loader-breathe { 0%, 100% { opacity: 0.45; transform: scale(0.985); } 50% { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #app-loader .app-loader__mark { animation: none; opacity: 1; } }
+`;
+
+const head = (tag, attrs, children) => ({ tag, attrs, children, injectTo: "head" });
+const body = (tag, attrs, children) => ({ tag, attrs, children, injectTo: "body-prepend" });
+
+// The theme is resolved before anything paints, from the same storage key ThemeModeProvider saves it under, so
+// a dark-mode reload never flashes the light background.
+const themeScript = () => `(function () {
+  var mode = "system";
+  try {
+    mode = window.localStorage.getItem(${JSON.stringify(`${appConfig.storageKey}:theme`)}) || "system";
+  } catch (error) {}
+  var dark = mode === "dark" || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+})();`;
+
+// The label is resolved from the same storage key the app saves the language under: the loader shows before
+// any of the app runs.
+const loaderLabelScript = () => {
+  const labels = Object.fromEntries(Object.entries(DICTIONARIES).map(([locale, copy]) => [locale, copy.common.loading]));
+  const storageKey = `${appConfig.storageKey}:locale`;
+
+  return `(function () {
+  var labels = ${JSON.stringify(labels)};
+  var locale = ${JSON.stringify(appConfig.defaultLocale)};
+  try {
+    var stored = window.localStorage.getItem(${JSON.stringify(storageKey)});
+    if (stored && labels[stored]) locale = stored;
+  } catch (error) {}
+  document.documentElement.lang = locale;
+  document.getElementById("app-loader-text").textContent = labels[locale];
+})();`;
+};
+
+/**
+ * Writes the app's own text and brand into index.html, from src/app.config.js and the dictionaries: title,
+ * description, favicons, manifest, share tags and the boot loader. index.html itself carries no copy.
+ */
+export function appMetaPlugin() {
+  let base = "/";
+  const asset = (file) => `${base}${file.replace(/^\//, "")}`;
+
+  return {
+    name: "link-loom:app-meta",
+    configResolved(config) {
+      base = config.base.endsWith("/") ? config.base : `${config.base}/`;
+    },
+    transformIndexHtml() {
+      const copy = DICTIONARIES[appConfig.defaultLocale];
+
+      return [
+        head("title", {}, copy.app.title),
+        head("meta", { name: "description", content: copy.app.description }),
+        head("script", {}, themeScript()),
+        head("meta", { name: "theme-color", content: THEME_COLORS.header }),
+        head("link", { rel: "icon", type: "image/svg+xml", href: asset(appConfig.brand.favicon) }),
+        head("link", { rel: "icon", href: asset(appConfig.brand.faviconIco), sizes: "any" }),
+        head("link", { rel: "apple-touch-icon", href: asset(appConfig.brand.appleTouchIcon) }),
+        head("link", { rel: "manifest", href: asset("site.webmanifest") }),
+        head("meta", { property: "og:type", content: "website" }),
+        head("meta", { property: "og:title", content: copy.app.title }),
+        head("meta", { property: "og:description", content: copy.app.description }),
+        head("meta", { property: "og:image", content: asset(appConfig.seo.ogImage) }),
+        head("meta", { name: "twitter:card", content: "summary_large_image" }),
+        head("meta", { name: "robots", content: appConfig.seo.robots }),
+        head("link", { rel: "preconnect", href: "https://fonts.googleapis.com" }),
+        head("link", { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: true }),
+        head("link", { rel: "stylesheet", href: FONTS_URL }),
+        head("style", {}, LOADER_STYLE),
+        body("noscript", {}, copy.common.noScript),
+        body("div", { id: "app-loader", "aria-hidden": "true" }, [
+          { tag: "img", attrs: { class: "app-loader__mark app-loader__mark--light", src: asset(appConfig.brand.logo), alt: "" } },
+          {
+            tag: "img",
+            attrs: { class: "app-loader__mark app-loader__mark--dark", src: asset(appConfig.brand.logoOnDark), alt: "" },
+          },
+          { tag: "div", attrs: { class: "app-loader__text", id: "app-loader-text" } },
+        ]),
+        body("script", {}, loaderLabelScript()),
+      ];
+    },
+  };
+}

@@ -36,15 +36,15 @@ export interface FooterColumn {
 }
 
 export const HEADER_NAV: HeaderNavItem[] = [<% headerNav.forEach((item) => { %>
-  { id: <%- quote(item.id) %>, label: { en: <%- quote(item.label.en) %>, es: <%- quote(item.label.es) %> }, path: <%- quote(item.path) %> },<% }) %>
+  { id: <%- quote(item.id) %>, label: <%- labelOf(item.label, quote) %>, path: <%- quote(item.path) %> },<% }) %>
 ];
 
 export const FOOTER_COLUMNS: FooterColumn[] = [<% footerColumns.forEach((column) => { %>
   {
     id: <%- quote(column.id) %>,
-    title: { en: <%- quote(column.title.en) %>, es: <%- quote(column.title.es) %> },
+    title: <%- labelOf(column.title, quote) %>,
     links: [<% column.links.forEach((link) => { %>
-      { id: <%- quote(link.id) %>, label: { en: <%- quote(link.label.en) %>, es: <%- quote(link.label.es) %> }, path: <%- quote(link.path) %> },<% }) %>
+      { id: <%- quote(link.id) %>, label: <%- labelOf(link.label, quote) %>, path: <%- quote(link.path) %> },<% }) %>
     ],
   },<% }) %>
 ];

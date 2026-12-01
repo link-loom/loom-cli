@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/astro-generators/brand",
   "title": "Brand",
-  "description": "Changes the brand of a landing. colors: the brand, second brand, accent and call-to-action colours in src/styles/_tokens.scss, the browser's theme colour, and the favicons and share images that use them. logo: the person's logo files, and every brand file made from them. assets: rebuilds the favicons, PWA icons and share images. og: the share images of both languages, optionally with a new tagline.",
+  "description": "Changes the brand of a landing. colors: the brand, second brand, accent and call-to-action colours in src/styles/_tokens.scss, the browser's theme colour, and the favicons and share images that use them. logo: the person's logo files, and every brand file made from them. assets: rebuilds the favicons, PWA icons and share images. og: the share images of every language of the site, optionally with a new tagline.",
   "type": "object",
   "additionalProperties": false,
   "required": ["action"],

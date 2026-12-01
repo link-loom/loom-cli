@@ -1,0 +1,101 @@
+/*
+ * A blog post as the editor sees it, and the naming rules the browser and the server share. A post is one Markdown file
+<% if (locales.length === 2) { -%>
+ * per language in src/content/blog, `<base>.md` in English and `<base><%- localeMeta[locales[1]].suffix %>.md` in <%- localeMeta[locales[1]].englishName %>, both with
+ * `base_slug: <base>`, so the public addresses are parallel: /en/blog/<base> and /<%- locales[1] %>/blog/<base>. A file's slug is its
+ * name without `.md`. Nothing here touches the file system: the editor's React island imports it too.
+<% } else { -%>
+ * per language in src/content/blog, <%- listJoin(locales.map((locale) => `\`<base>${localeMeta[locale].suffix}.md\` in ${localeMeta[locale].englishName}`)) %>,
+ * all with `base_slug: <base>`, so the public addresses are parallel: <%- listJoin(locales.map((locale) => `/${locale}/blog/<base>`)) %>.
+ * A file's slug is its name without `.md`. Nothing here touches the file system: the editor's React island imports it too.
+<% } -%>
+ */
+import type { BlogCategory } from '@data/blog';
+import type { Locale } from '@data/site';
+<% const SUFFIX = `${localeMeta[locales[1]].englishName.toUpperCase()}_SUFFIX`; -%>
+
+/** The frontmatter of src/content/config.ts, with the date as YYYY-MM-DD (what a date input reads and writes). */
+export interface PostFrontmatter {
+  title: string;
+  description: string;
+  pub_date: string;
+  category: BlogCategory;
+  author: string;
+  cover_image?: string;
+  og_image?: string;
+  is_draft: boolean;
+  tags: string[];
+  locale: Locale;
+  base_slug?: string;
+}
+
+export interface PostEntry {
+  slug: string;
+  frontmatter: PostFrontmatter;
+  body: string;
+}
+
+/** The same post in <%- locales.length === 2 ? 'the other language' : 'another language' %>, written or not yet. */
+export interface PostSibling {
+  locale: Locale;
+  slug: string;
+  exists: boolean;
+}
+
+/** The same rule `link-loom add blog-post` applies to a post's address. */
+const BASE_SLUG = /^[a-z0-9][a-z0-9-]*$/;
+<% if (locales.length === 2) { -%>
+const <%- SUFFIX %> = <%- quote(localeMeta[locales[1]].suffix) %>;
+<% } else { -%>
+/** The file name suffix of each language: English has none. */
+const LOCALE_SUFFIXES: Record<Locale, string> = { <%- locales.map((locale) => `${locale}: ${quote(localeMeta[locale].suffix)}`).join(', ') %> };
+const SUFFIXED_LOCALES = (Object.keys(LOCALE_SUFFIXES) as Locale[]).filter((locale) => LOCALE_SUFFIXES[locale]);
+<% } -%>
+const MAX_SLUG_LENGTH = 80;
+
+export function isBaseSlug(value: string): boolean {
+  return BASE_SLUG.test(value);
+}
+
+/** The address a file name implies, for files written by hand without `base_slug`. */
+export function baseSlugOf(slug: string): string {
+<% if (locales.length === 2) { -%>
+  return slug.endsWith(<%- SUFFIX %>) ? slug.slice(0, -<%- SUFFIX %>.length) : slug;
+<% } else { -%>
+  const locale = localeOfSlug(slug);
+  return LOCALE_SUFFIXES[locale] ? slug.slice(0, -LOCALE_SUFFIXES[locale].length) : slug;
+<% } -%>
+}
+
+/** Only names the editor itself would write: no dot but the language suffix, no path separator. */
+export function isPostSlug(value: string): boolean {
+  return isBaseSlug(baseSlugOf(value));
+}
+
+export function postSlug(baseSlug: string, locale: Locale): string {
+<% if (locales.length === 2) { -%>
+  return locale === <%- quote(locales[1]) %> ? `${baseSlug}${<%- SUFFIX %>}` : baseSlug;
+<% } else { -%>
+  return `${baseSlug}${LOCALE_SUFFIXES[locale]}`;
+<% } -%>
+}
+
+export function localeOfSlug(slug: string): Locale {
+<% if (locales.length === 2) { -%>
+  return slug.endsWith(<%- SUFFIX %>) ? <%- quote(locales[1]) %> : 'en';
+<% } else { -%>
+  return SUFFIXED_LOCALES.find((locale) => slug.endsWith(LOCALE_SUFFIXES[locale])) ?? 'en';
+<% } -%>
+}
+
+/** "¿Qué es Acme?" becomes "que-es-acme": accents are dropped rather than turned into dashes. */
+export function slugifyTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, MAX_SLUG_LENGTH)
+    .replace(/-+$/, '');
+}

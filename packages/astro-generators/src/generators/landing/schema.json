@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/astro-generators/landing",
   "title": "Landing page",
-  "description": "Creates a Link Loom landing page (Astro, static) that looks and behaves like the Mi Retail landing: glass header with dropdowns, language switch, ink footer, sticky call to action, every page in English and Spanish under /en/ and /es/, SEO and structured data, the home hero and closing call to action, contact and legal pages, brand files and the image pipeline. Layers add the blog, full-text search and the development-only blog editor. Change any section later with `add section --page home --kind <kind> --id <id> --replace --yes`, and any text with `add copy --replace --yes`.",
+  "description": "Creates a Link Loom landing page (Astro, static) that looks and behaves like the Mi Retail landing: glass header with dropdowns, language switch, ink footer, sticky call to action, every page in each language of the site (English and Spanish under /en/ and /es/ by default; `locales` adds Simplified Chinese under /zh/), SEO and structured data, the home hero and closing call to action, contact and legal pages, brand files and the image pipeline. Layers add the blog, full-text search and the development-only blog editor. Change any section later with `add section --page home --kind <kind> --id <id> --replace --yes`, and any text with `add copy --replace --yes`.",
   "type": "object",
   "additionalProperties": false,
   "required": ["name", "description"],
@@ -55,6 +55,11 @@
       },
       "x-order": 5
     },
+    "descriptionZh": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "The same description written natively in Simplified Chinese (zh-CN), for a site whose locales include zh. Falls back to the English one with a warning"
+    },
     "slogan": {
       "type": "string",
       "maxLength": 80,
@@ -67,6 +72,11 @@
       "description": "The tagline in Spanish",
       "x-order": 7
     },
+    "sloganZh": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "The tagline in Simplified Chinese (the Chinese share image keeps the English one: its typeface has Latin glyphs only)"
+    },
     "heroTitle": {
       "type": "string",
       "maxLength": 120,
@@ -77,6 +87,11 @@
       "maxLength": 120,
       "description": "The home's h1 in Spanish, with its *highlighted* words"
     },
+    "heroTitleZh": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "The home's h1 in Simplified Chinese, with its *highlighted* words"
+    },
     "legalName": {
       "type": "string",
       "description": "Company name for the structured data and the footer rights (defaults to the name)"
@@ -85,24 +100,54 @@
       "type": "string",
       "description": "Target folder, relative to the working directory (defaults to the slug); \".\" creates the site in the working folder itself, which must be empty"
     },
-    "defaultLocale": {
-      "type": "string",
-      "enum": ["en", "es"],
-      "default": "en",
-      "description": "Language the root address opens",
+    "locales": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 2,
+      "items": {
+        "type": "string",
+        "enum": ["en", "es", "zh"]
+      },
+      "default": ["en", "es"],
+      "description": "Languages of the site, each under its own prefix (/en/, /es/, /zh/): en,es (default) or en,es,zh to add Simplified Chinese (zh-CN). Must include en and the default language",
       "x-prompt": {
-        "en": "Default language",
-        "es": "Idioma por defecto"
+        "en": "Languages",
+        "es": "Idiomas"
       },
       "x-order": 8,
       "x-enum-labels": {
         "en": {
           "en": "English",
-          "es": "Spanish"
+          "es": "Spanish",
+          "zh": "Simplified Chinese"
         },
         "es": {
           "en": "Inglés",
-          "es": "Español"
+          "es": "Español",
+          "zh": "Chino simplificado"
+        }
+      }
+    },
+    "defaultLocale": {
+      "type": "string",
+      "enum": ["en", "es", "zh"],
+      "default": "en",
+      "description": "Language the root address opens (one of the locales)",
+      "x-prompt": {
+        "en": "Default language",
+        "es": "Idioma por defecto"
+      },
+      "x-order": 9,
+      "x-enum-labels": {
+        "en": {
+          "en": "English",
+          "es": "Spanish",
+          "zh": "Simplified Chinese"
+        },
+        "es": {
+          "en": "Inglés",
+          "es": "Español",
+          "zh": "Chino simplificado"
         }
       }
     },
@@ -122,7 +167,7 @@
         "en": "Brand colour",
         "es": "Color de marca"
       },
-      "x-order": 9
+      "x-order": 10
     },
     "secondaryColor": {
       "type": "string",
@@ -139,7 +184,7 @@
         "en": "Accent colour",
         "es": "Color de acento"
       },
-      "x-order": 10
+      "x-order": 11
     },
     "ctaColor": {
       "type": "string",
@@ -226,17 +271,17 @@
         "en": "Include the blog",
         "es": "Incluir el blog"
       },
-      "x-order": 11
+      "x-order": 12
     },
     "blogCategories": {
       "type": "array",
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^[a-z][a-z0-9-]*=[^|]+\\|[^|]+$"
+        "pattern": "^[a-z][a-z0-9-]*=[^|]+\\|[^|]+(\\|[^|]+)?$"
       },
-      "default": ["product=Product|Producto", "guides=Guides|Guías", "company=Company|Compañía"],
-      "description": "Blog categories as id=English|Spanish (e.g. guides=Guides|Guías)"
+      "default": ["product=Product|Producto|产品", "guides=Guides|Guías|指南", "company=Company|Compañía|公司"],
+      "description": "Blog categories as id=English|Spanish|Chinese (e.g. guides=Guides|Guías|指南); the Chinese label is optional and falls back to the English one"
     },
     "search": {
       "type": "boolean",
@@ -246,7 +291,7 @@
         "en": "Include search",
         "es": "Incluir el buscador"
       },
-      "x-order": 12
+      "x-order": 13
     },
     "editor": {
       "type": "boolean",
@@ -256,7 +301,7 @@
         "en": "Include the blog editor",
         "es": "Incluir el editor del blog"
       },
-      "x-order": 13
+      "x-order": 14
     }
   },
   "examples": [

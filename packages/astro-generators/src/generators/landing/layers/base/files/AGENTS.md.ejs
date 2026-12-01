@@ -1,7 +1,7 @@
 # <%= name %>: instructions for agents
 
 This is a Link Loom landing page (Astro, static), created with `@link-loom/cli`. `loom.json` records its type,
-layers and conventions. Every page exists in English (`src/pages/en/`) and Spanish (`src/pages/es/`).
+layers and conventions. Every page exists in <%- listJoin(locales.map((locale) => `${localeMeta[locale].englishName} (\`src/pages/${locale}/\`)`)) %>.
 
 ## The rules
 
@@ -9,8 +9,19 @@ layers and conventions. Every page exists in English (`src/pages/en/`) and Spani
    from `npx link-loom add … --json`. Run `npx link-loom describe --project --json` to see what exists and
    `npx link-loom schema <generator>` for the exact input. The same commands are MCP tools (`.mcp.json` starts
    `npx link-loom mcp`). If the CLI cannot do something, say so: do not imitate its output.
+<% if (locales.length === 2 && locales.includes('es')) { -%>
 2. **Every visible text lives in the copy** (`src/data/copy/en.ts` and `src/data/copy/es.ts`, same keys). Write the
    Spanish natively, in neutral Spanish with "tú", never a literal translation.
+<% } else { -%>
+2. **Every visible text lives in the copy** (<%- listJoin(locales.map((locale) => `\`src/data/copy/${locale}.ts\``)) %>, same keys).
+<% if (locales.includes('es')) { -%>
+   Write the Spanish natively, in neutral Spanish with "tú", never a literal translation.
+<% } -%>
+<% if (locales.includes('zh')) { -%>
+   Write the Chinese natively in Simplified Chinese (zh-CN), in the concise register of a software company, with
+   full-width punctuation (，。：；？！“”) and never a literal translation.
+<% } -%>
+<% } -%>
 3. **Pages are thin.** `src/pages/<locale>/…` only renders a view of `src/views/<page>/` for its language; a view is a
    list of sections (`src/views/<page>/sections.ts`). Navigation is data (`src/data/nav.ts`), and so are the page
    titles the breadcrumb uses (`src/data/pages.ts`).
@@ -33,13 +44,13 @@ call with a `progressToken` gets `notifications/progress`. To keep working meanw
 
 | What | Where |
 | --- | --- |
-| A page in one language | `src/pages/<en|es>/<path>.astro` (renders its view) |
+| A page in one language | `src/pages/<<%- locales.join('|') %>>/<path>.astro` (renders its view) |
 | What a page shows | `src/views/<page>/<Name>Page.astro` and its sections in `src/views/<page>/sections/` |
 | Shared page blocks | `src/components/page/` (hero, section, closing call to action, legal, contact) |
 | Header, footer, language | `src/components/layout/` (read `src/data/nav.ts`) |
 | Site name, address, contacts | `src/data/site.ts` |
-| Copy | `src/data/copy/{en,es}.ts` |
+| Copy | `src/data/copy/{<%- locales.join(',') %>}.ts` |
 <% if (layers.blog) { -%>
-| Blog posts | `src/content/blog/<slug>.md` and `<slug>.es.md` (`npx link-loom add blog-post`) |
+| Blog posts | <%- listJoin(locales.map((locale) => locale === 'en' ? '`src/content/blog/<slug>.md`' : `\`<slug>${localeMeta[locale].suffix}.md\``)) %> (`npx link-loom add blog-post`) |
 <% } -%>
 | Images | `images.manifest.json` → `npm run gen:images` → `npm run optimize:images` |

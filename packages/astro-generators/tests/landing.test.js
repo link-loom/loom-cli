@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { VirtualTree, importGenerator, loadCollection, readGeneratorSchema, validateOptions } from '@link-loom/devkit';
 
-import landingGenerator from '../src/generators/landing/index.js';
+import landingGenerator, { parseCategories } from '../src/generators/landing/index.js';
 import { splitAccent } from '../src/generators/section/index.js';
 
 const COLLECTION_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -34,7 +34,7 @@ const createSite = async (input = {}) => {
     });
   };
   const created = () => tree.plan().create.map((entry) => entry.path.slice(directory.length + 1));
-  return { outcome, read, exists, add, created };
+  return { tree, outcome, read, exists, add, created };
 };
 
 describe('landing generator', () => {
@@ -218,5 +218,150 @@ describe('brand', () => {
     const site = await createSite();
 
     await expect(site.add('brand', { action: 'logo' })).rejects.toMatchObject({ code: 'E_VALIDATION' });
+  });
+});
+
+describe('locales', () => {
+  const CHINESE = {
+    locales: ['en', 'es', 'zh'],
+    descriptionZh: '你的业务运营中心。',
+  };
+
+  it('keeps English and Spanish by default, in the shapes the landing always had', async () => {
+    const site = await createSite();
+
+    expect(JSON.parse(site.read('loom.json')).locales).toEqual(['en', 'es']);
+    expect(site.created().some((file) => /(^|\/)zh(\/|\.|$)|-zh\./.test(file))).toBe(false);
+    expect(site.read('src/utils/i18n.ts')).toContain("  return locale === 'es' ? 'es_ES' : 'en_US';");
+    expect(site.read('src/utils/copy.ts')).toContain("  return locale === 'es' ? COPY_ES : COPY_EN;");
+    expect(site.read('src/components/seo/BaseHead.astro')).toContain(
+      "const altOgLocale = locale === 'es' ? 'en_US' : 'es_ES';",
+    );
+    expect(site.read('src/editor/post.ts')).toContain("const SPANISH_SUFFIX = '.es';");
+    expect(site.read('src/data/site.ts')).not.toContain('Noto+Sans+SC');
+    expect(site.read('src/styles/_tokens.scss')).not.toContain('PingFang SC');
+    expect(site.read('src/data/copy/en.ts')).toContain(
+      ' * Every text of the site in English. es.ts has exactly the same keys; `link-loom check` verifies it.',
+    );
+  });
+
+  it('adds Simplified Chinese: pages, dictionary, i18n, sitemap, fonts and share image', async () => {
+    const site = await createSite(CHINESE);
+    const created = site.created();
+
+    expect(site.outcome.warnings).toEqual([]);
+    expect(JSON.parse(site.read('loom.json'))).toMatchObject({
+      locales: ['en', 'es', 'zh'],
+      site: { description: { zh: '你的业务运营中心。' } },
+      conventions: { posts: 'src/content/blog/<slug>.md, <slug>.es.md and <slug>.zh.md' },
+    });
+    for (const page of ['index', 'contact', 'legal/privacy', 'legal/terms', 'blog/index', 'blog/[slug]', 'search']) {
+      expect(created).toEqual(expect.arrayContaining([`src/pages/en/${page}.astro`, `src/pages/zh/${page}.astro`]));
+    }
+    expect(created).toEqual(expect.arrayContaining(['src/data/copy/zh.ts', 'public/brand/og-default-zh.jpg']));
+    expect(site.read('src/pages/zh/index.astro')).toContain('<HomePage locale="zh" />');
+    expect(site.read('src/pages/zh/legal/terms.astro')).toContain(
+      "alternateLocales={{ en: '/en/legal/terms', es: '/es/legal/terms', zh: '/zh/legal/terms' }}",
+    );
+    expect(site.read('src/data/copy/zh.ts')).toContain("deck: '你的业务运营中心。',");
+    expect(site.read('src/data/copy/zh.ts')).toContain("primaryCta: '立即开始',");
+    expect(site.read('src/data/copy/en.ts')).toMatch(
+      /langSwitcher: \{\n {4}label: 'Change language',\n {4}en: 'EN',\n {4}es: 'ES',\n {4}zh: '中文',/,
+    );
+    expect(site.read('astro.config.mjs')).toContain("locales: ['en', 'es', 'zh'],");
+    expect(site.read('astro.config.mjs')).toContain("locales: { en: 'en-US', es: 'es-ES', zh: 'zh-CN' }");
+    expect(site.read('astro.config.mjs')).toContain('!/\\/(en|es|zh)\\/search\\/?$/.test(page)');
+    expect(site.read('src/data/site.ts')).toContain("export type Locale = 'en' | 'es' | 'zh';");
+    expect(site.read('src/data/site.ts')).toContain('family=Noto+Sans+SC:wght@400;500;700');
+    expect(site.read('src/styles/_tokens.scss')).toContain(
+      "--site-font-sans: 'Roboto', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui,",
+    );
+    expect(site.read('src/utils/i18n.ts')).toContain(
+      "  return locale === 'es' ? 'es' : locale === 'zh' ? 'zh-CN' : 'en';",
+    );
+    expect(site.read('src/components/seo/BaseHead.astro')).toContain(
+      'const altOgLocales = SITE.locales.filter((other) => other !== locale).map(ogLocale);',
+    );
+    expect(site.read('src/content/config.ts')).toContain("locale: z.enum(['en', 'es', 'zh']).default('en'),");
+    expect(site.read('src/data/blog.ts')).toContain("guides: { en: 'Guides', es: 'Guías', zh: '指南' },");
+    expect(site.read('src/editor/post.ts')).toContain("{ en: '', es: '.es', zh: '.zh' }");
+    expect(site.read('src/components/search/SearchPage.tsx')).toContain("type Locale = 'en' | 'es' | 'zh';");
+  });
+
+  it('warns when the Chinese description is missing, and refuses locales without English or the default', async () => {
+    const site = await createSite({ locales: ['en', 'es', 'zh'] });
+
+    expect(site.outcome.warnings).toEqual([expect.stringContaining('--description-zh')]);
+    await expect(createSite({ locales: ['es', 'zh'] })).rejects.toMatchObject({ code: 'E_VALIDATION' });
+    await expect(createSite({ locales: ['en', 'es'], defaultLocale: 'zh' })).rejects.toMatchObject({
+      code: 'E_VALIDATION',
+    });
+  });
+
+  it('runs add page, section, blog-post and copy in every language of a Chinese site', async () => {
+    const site = await createSite(CHINESE);
+    const page = await site.add('page', {
+      path: '/pricing',
+      titleEn: 'Pricing',
+      titleEs: 'Precios',
+      titleZh: '价格',
+      nav: 'header',
+    });
+    await site.add('section', {
+      page: 'pricing',
+      kind: 'faq',
+      itemsEn: ['Is there a trial?|Yes, 14 days.'],
+      itemsZh: ['可以试用吗？|可以，免费试用 14 天。'],
+      titleEn: 'Questions',
+      titleEs: 'Preguntas',
+      titleZh: '问题',
+    });
+    const post = await site.add('blog-post', { slug: 'why-one-board', titleEn: 'Why one board' });
+
+    expect(page.project.page.routes).toEqual([
+      'src/pages/en/pricing.astro',
+      'src/pages/es/pricing.astro',
+      'src/pages/zh/pricing.astro',
+    ]);
+    expect(site.read('src/data/nav.ts')).toContain(
+      "{ id: 'pricing', label: { en: 'Pricing', es: 'Precios', zh: '价格' }, path: '/pricing' }",
+    );
+    expect(site.read('src/views/pricing/PricingPage.astro')).toContain(
+      "alternateLocales={{ en: '/en/pricing', es: '/es/pricing', zh: '/zh/pricing' }}",
+    );
+    expect(site.read('src/data/copy/zh.ts')).toContain("q: '可以试用吗？',");
+    expect(site.read('src/data/copy/es.ts')).toContain("q: 'Is there a trial?',");
+    expect(post.warnings).toEqual([expect.stringContaining('--title-es'), expect.stringContaining('--title-zh')]);
+    expect(site.read('src/content/blog/why-one-board.zh.md')).toContain('locale: "zh"');
+    await expect(site.add('copy', { key: 'home.hero.deck', en: 'a', es: 'b', replace: true })).rejects.toMatchObject({
+      code: 'E_VALIDATION',
+    });
+    await site.add('copy', { key: 'home.hero.deck', en: 'a', es: 'b', zh: '丙', replace: true });
+    expect(site.read('src/data/copy/zh.ts')).toContain("deck: '丙',");
+  });
+
+  it('accepts a Chinese category label and falls back to English without one', () => {
+    expect(parseCategories(['guides=Guides|Guías|指南', 'news=News|Noticias'], ['en', 'es', 'zh'])).toEqual([
+      { id: 'guides', label: { en: 'Guides', es: 'Guías', zh: '指南' } },
+      { id: 'news', label: { en: 'News', es: 'Noticias', zh: 'News' } },
+    ]);
+    expect(parseCategories(['guides=Guides|Guías|指南'])).toEqual([
+      { id: 'guides', label: { en: 'Guides', es: 'Guías' } },
+    ]);
+  });
+
+  it('keeps working on a landing whose loom.json has no locales', async () => {
+    const site = await createSite();
+    const manifest = JSON.parse(site.read('loom.json'));
+    delete manifest.locales;
+    const generator = collection.generators.page;
+    const generate = await importGenerator(generator);
+    const outcome = await generate(
+      site.tree,
+      validateOptions(readGeneratorSchema(generator), { path: '/about', titleEn: 'About', titleEs: 'Acerca' }),
+      { project: manifest, directory: 'acme' },
+    );
+
+    expect(outcome.project.page.routes).toEqual(['src/pages/en/about.astro', 'src/pages/es/about.astro']);
   });
 });

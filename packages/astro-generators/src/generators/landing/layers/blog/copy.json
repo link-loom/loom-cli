@@ -30,5 +30,24 @@
       "moreFromBlog": "Más del blog",
       "back": "Blog"
     }
+  },
+  "zh": {
+    "blog": {
+      "meta": {
+        "title": "博客",
+        "description": "来自 {name} 团队的分享。"
+      },
+      "eyebrow": "博客",
+      "title": "来自 {name} 团队的分享。",
+      "deck": "关于 {name} 的思考、指南与动态。",
+      "empty": "更多文章即将发布。",
+      "all": "全部",
+      "categoriesLabel": "博客分类",
+      "read": "阅读",
+      "readingTime": "阅读约需 {minutes} 分钟",
+      "keepReading": "继续阅读",
+      "moreFromBlog": "更多博客文章",
+      "back": "博客"
+    }
   }
 }

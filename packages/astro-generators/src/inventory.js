@@ -1,5 +1,7 @@
 import { walkAst } from '@link-loom/devkit';
 
+import { LOCALE_META, SUPPORTED_LOCALES, projectLocales } from './generators/shared/locales.js';
+
 const keyOf = (property) => property.key?.name ?? property.key?.value;
 
 /** The string fields of each object literal of `const <name> = [ … ]`, with their nested lists by key. */
@@ -39,13 +41,18 @@ const pagesOf = (project) =>
       return { path: route, ...(view ? { view, sections: sectionsOf(project, view) } : {}) };
     });
 
+// `<slug>.md` is English; `<slug>.<locale>.md` is that language.
+const POST_FILE = new RegExp(
+  `^src\\/content\\/blog\\/(.+?)(?:\\.(${SUPPORTED_LOCALES.filter((locale) => LOCALE_META[locale].suffix).join('|')}))?\\.md$`,
+);
+
 const postsOf = (project) => {
   const slugs = new Map();
   project.files
     .filter((file) => /^src\/content\/blog\/.+\.md$/.test(file))
     .forEach((file) => {
-      const [, slug, spanish] = /^src\/content\/blog\/(.+?)(\.es)?\.md$/.exec(file);
-      slugs.set(slug, [...(slugs.get(slug) || []), spanish ? 'es' : 'en']);
+      const [, slug, locale = 'en'] = POST_FILE.exec(file);
+      slugs.set(slug, [...(slugs.get(slug) || []), locale]);
     });
   return [...slugs].map(([slug, locales]) => ({ slug, locales: locales.sort() }));
 };
@@ -62,6 +69,7 @@ export const inventoryOf = (project) => {
     slug: manifest.slug,
     url: manifest.url,
     defaultLocale: manifest.defaultLocale,
+    locales: projectLocales(manifest),
     layers: manifest.layers || [],
     pages: pagesOf(project),
     headerNav: entriesOf(project, 'src/data/nav.ts', 'HEADER_NAV').map(({ id, path, href }) => ({

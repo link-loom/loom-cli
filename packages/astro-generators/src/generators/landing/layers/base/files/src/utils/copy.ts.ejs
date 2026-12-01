@@ -1,0 +1,9 @@
+import type { Locale } from '@data/site';
+<% locales.forEach((locale) => { -%>
+import { COPY as COPY_<%- locale.toUpperCase() %> } from '@data/copy/<%- locale %>';
+<% }) -%>
+
+/** Every text of the site in one language. <%- locales.length === 2 ? 'Both dictionaries have' : 'Every dictionary has' %> the same keys; `link-loom check` verifies it. */
+export function getCopy(locale: Locale) {
+  return <%- byLocale((locale) => `COPY_${locale.toUpperCase()}`) %>;
+}
