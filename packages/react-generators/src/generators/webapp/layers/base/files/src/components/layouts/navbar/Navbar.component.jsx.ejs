@@ -8,6 +8,9 @@ import { stoneOSAppsMenuItems, useAppSearchCategory } from "@link-loom/cloud-sdk
 import {
   AccountCircleOutlined as ProfileIcon,
   GppGoodOutlined as SecurityIcon,
+<%_ if (layers.stoneos) { _%>
+  HelpOutlineOutlined as HelpCenterIcon,
+<%_ } _%>
   LockOutlined as LockIcon,
   Logout as LogoutIcon,
   SettingsOutlined as SettingsIcon,
@@ -162,6 +165,9 @@ export default function Navbar() {
             email={email}
             label={copy.userMenu.label}
             items={userItems}
+<%_ if (layers.stoneos) { _%>
+            links={[{ to: appPath("/help-center"), icon: <HelpCenterIcon fontSize="small" />, label: copy.userMenu.helpCenter }]}
+<%_ } _%>
             exit={{ to: "/auth/logout", icon: <LogoutIcon fontSize="small" />, label: copy.userMenu.exit }}
           />
         </>

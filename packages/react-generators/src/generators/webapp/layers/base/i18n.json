@@ -55,9 +55,6 @@
       "lock": "Lock screen",
       "exit": "Sign out"
     },
-    "footer": {
-      "label": "Footer links"
-    },
     "overview": {
       "title": "Overview",
       "greeting": "Hello, {firstName}",
@@ -222,9 +219,6 @@
       "lock": "Bloquear pantalla",
       "exit": "Cerrar sesión"
     },
-    "footer": {
-      "label": "Enlaces del pie de página"
-    },
     "overview": {
       "title": "Inicio",
       "greeting": "Hola, {firstName}",
@@ -388,9 +382,6 @@
       "settings": "设置",
       "lock": "锁定屏幕",
       "exit": "退出登录"
-    },
-    "footer": {
-      "label": "页脚链接"
     },
     "overview": {
       "title": "概览",

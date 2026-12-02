@@ -26,8 +26,8 @@
         "supportCaseHint": "Report a problem to the team"
       }
     },
-    "footer": {
-      "help": "Help"
+    "userMenu": {
+      "helpCenter": "Help Center"
     },
     "overview": {
       "cards": {
@@ -95,8 +95,8 @@
         "supportCaseHint": "Reporta un problema al equipo"
       }
     },
-    "footer": {
-      "help": "Ayuda"
+    "userMenu": {
+      "helpCenter": "Centro de ayuda"
     },
     "overview": {
       "cards": {
@@ -164,8 +164,8 @@
         "supportCaseHint": "向团队报告问题"
       }
     },
-    "footer": {
-      "help": "帮助"
+    "userMenu": {
+      "helpCenter": "帮助中心"
     },
     "overview": {
       "cards": {

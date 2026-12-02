@@ -6,7 +6,6 @@ import { AppShell, useCopy } from "@link-loom/react-shell";
 import appConfig from "@app-config";
 import Navbar from "@components/layouts/navbar/Navbar.component";
 import Sidebar from "@components/layouts/sidebar/Sidebar.component";
-import Footer from "@components/layouts/footer/Footer.component";
 <%_ if (layers.stoneos) { _%>
 import StoneOSExtension from "@components/layouts/extensions/stoneos.extension";
 <%_ } _%>
@@ -14,7 +13,7 @@ import StoneOSExtension from "@components/layouts/extensions/stoneos.extension";
 import CommandCenterExtension, { CommandCenterPanel } from "@components/layouts/extensions/command-center.extension";
 <%_ } _%>
 
-/** The signed-in frame: navbar, sidebar, the page and the footer<%= layers.commandCenter ? ', with the Command Center as a right panel' : '' %>. */
+/** The signed-in frame: navbar, sidebar and the page<%= layers.commandCenter ? ', with the Command Center as a right panel' : '' %>. */
 export default function LayoutApp() {
   const copy = useCopy();
 
@@ -32,7 +31,6 @@ export default function LayoutApp() {
               skipLinkLabel={copy.shell.skipToContent}
               navbar={<Navbar />}
               sidebar={<Sidebar />}
-              footer={<Footer />}
 <%_ if (layers.commandCenter) { _%>
               aside={<CommandCenterPanel />}
 <%_ } _%>
