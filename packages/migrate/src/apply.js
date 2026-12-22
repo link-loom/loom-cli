@@ -381,6 +381,19 @@ export const applyMigration = async ({ decisions, outDir, dryRun = false }) => {
     return program.length && sources.every(Boolean) && new Set(sources).size === 1 ? sources[0] : null;
   };
 
+  // The one package a barrel re-exports whole (`export * from "@acme/sdk"`) next to its own exports, if any.
+  const starPackageOf = (barrel) => {
+    const program = repo.ast(barrel)?.program.body || [];
+    const packages = new Set(
+      program
+        .filter(
+          (statement) => statement.type === 'ExportAllDeclaration' && !repo.resolve(barrel, statement.source.value),
+        )
+        .map((statement) => statement.source.value),
+    );
+    return packages.size === 1 ? [...packages][0] : null;
+  };
+
   const resolverFor = (file) => (specifier) => {
     const resolved = repo.resolve(file, specifier);
     if (!resolved) return undefined;
@@ -389,11 +402,14 @@ export const applyMigration = async ({ decisions, outDir, dryRun = false }) => {
     const packageName = discarded?.action === 'discard' ? packageBarrelOf(resolved) : null;
     if (packageName) return { package: packageName };
     if (/\/index\.jsx?$/.test(resolved) && discarded?.action === 'discard') {
-      return Object.fromEntries(
+      const names = Object.fromEntries(
         Object.entries(barrelOf(resolved))
           .map(([name, defining]) => [name, targets.get(defining)])
           .filter(([, moved]) => moved),
       );
+      // A barrel that re-exports one package next to its own files: the other names come from the package.
+      const starPackage = starPackageOf(resolved);
+      return starPackage ? { ...names, '*': { package: starPackage } } : names;
     }
 
     return null;

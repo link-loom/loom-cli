@@ -190,14 +190,21 @@ export const rewriteImports = (source, file, { targetOf, exportsDefault }) => {
       continue;
     }
 
-    // A barrel: one import per name, from the file that defines it.
+    // A barrel: one import per name, from the file that defines it; names of a package it re-exports, in one import.
+    const fromPackages = new Map();
     const lines = (statement.specifiers || []).map((specifier) => {
       const name = specifier.imported?.name ?? specifier.local.name;
       const local = specifier.local.name;
-      const target = resolved[name];
+      const target = Object.hasOwn(resolved, name) ? resolved[name] : resolved['*'];
       if (!target) {
         notes.push(`${file}: ${name} came from a barrel and has no file of its own`);
         missing.push({ name: local, from: statement.source.value });
+        return null;
+      }
+
+      if (typeof target.package === 'string') {
+        if (!fromPackages.has(target.package)) fromPackages.set(target.package, []);
+        fromPackages.get(target.package).push(name === local ? name : `${name} as ${local}`);
         return null;
       }
 
@@ -205,7 +212,10 @@ export const rewriteImports = (source, file, { targetOf, exportsDefault }) => {
         ? `import ${local} from "${specifierOf(target)}";`
         : `import { ${name === local ? name : `${name} as ${local}`} } from "${specifierOf(target)}";`;
     });
-    edited.overwrite(statement.start, statement.end, lines.filter(Boolean).join('\n'));
+    const packageLines = [...fromPackages].map(
+      ([name, specifiers]) => `import { ${specifiers.join(', ')} } from "${name}";`,
+    );
+    edited.overwrite(statement.start, statement.end, [...packageLines, ...lines.filter(Boolean)].join('\n'));
   }
 
   // Lazy imports: `import('./x/Y')`.

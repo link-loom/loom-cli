@@ -1,4 +1,4 @@
-import { pruneUnused, rewriteLinks, rewriteOutletContext } from '../src/transform.js';
+import { pruneUnused, rewriteImports, rewriteLinks, rewriteOutletContext } from '../src/transform.js';
 
 describe('pruneUnused', () => {
   it('drops the imported names nobody reads and keeps React', () => {
@@ -109,5 +109,22 @@ describe('outlet context held whole', () => {
     const { source: rewritten } = rewriteOutletContext(source, 'SupportPage.jsx', ['setPageName']);
 
     expect(rewritten).toBe(source);
+  });
+});
+
+describe('rewriteImports through a barrel that also re-exports a package', () => {
+  it('imports its own names from their files and the rest from the package, in one import', () => {
+    const source = `import { ApiKeyService, DirectoryService, TeamService as Teams } from '@services';
+
+export const all = [ApiKeyService, DirectoryService, Teams];
+`;
+    const barrel = { DirectoryService: 'src/services/directory/directory.service.js', '*': { package: '@acme/sdk' } };
+    const rewritten = rewriteImports(source, 'src/components/List.jsx', {
+      targetOf: (specifier) => (specifier === '@services' ? barrel : undefined),
+      exportsDefault: () => true,
+    });
+    expect(rewritten.missing).toEqual([]);
+    expect(rewritten.source).toContain('import { ApiKeyService, TeamService as Teams } from "@acme/sdk";');
+    expect(rewritten.source).toContain('import DirectoryService from "@services/directory/directory.service";');
   });
 });
