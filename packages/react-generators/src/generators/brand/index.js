@@ -179,6 +179,7 @@ export default async function brandGenerator(tree, options) {
   const nextBrand = {
     colors,
     ...(darkNeutrals ? { darkNeutrals } : {}),
+    ...(brand.muiTheme ? { muiTheme: brand.muiTheme } : {}),
     artwork: ownLogo ? 'custom' : brand.artwork,
     customMark: ownLogo ? Boolean(options.mark) : brand.customMark,
   };

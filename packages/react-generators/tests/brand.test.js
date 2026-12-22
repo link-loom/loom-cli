@@ -78,6 +78,21 @@ describe('brand generator', () => {
     expect(later.changed).toEqual([]);
   });
 
+  it('keeps the Material theme the webapp was generated with', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-brand-material-'));
+    const tree = new VirtualTree({ root });
+    await webappGenerator(
+      tree,
+      validateOptions(schemaOf('webapp'), { name: 'Acme Material', description: 'Operations', muiTheme: 'material' }),
+    );
+    applyTree(tree);
+    const materialRoot = path.join(root, 'acme-material');
+
+    const { tree: branded } = await runBrand(materialRoot, { action: 'colors', primaryColor: '#1f4e79' });
+
+    expect(JSON.parse(branded.read('loom.json')).brand.muiTheme).toBe('material');
+  });
+
   it('starts over from a random palette, the same for the same seed', async () => {
     const first = await runBrand(projectRoot, { action: 'colors', brandMode: 'random', seed: 'acme' });
     const second = await runBrand(projectRoot, { action: 'colors', brandMode: 'random', seed: 'acme' });
