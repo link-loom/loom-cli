@@ -36,7 +36,7 @@ describe("Navbar", () => {
     expect(screen.getByRole("link", { name: appConfig.name })).toHaveAttribute("href", `${appConfig.basePath}/overview`);
   });
 
-  it("offers exactly the person's data, My profile, Security, Settings, Lock screen and Sign out", () => {
+  it("offers exactly the person's data, My profile, Security, Settings, Lock screen<%= layers.stoneos ? ', Help Center' : '' %> and Sign out", () => {
     renderWithProviders(<Navbar />);
 
     fireEvent.click(screen.getByRole("button", { name: "Your account" }));
@@ -48,6 +48,9 @@ describe("Navbar", () => {
       "Security",
       "Settings",
       "Lock screen",
+<%_ if (layers.stoneos) { _%>
+      "Help Center",
+<%_ } _%>
       "Sign out",
     ]);
     expect(screen.getByRole("menuitem", { name: "Security" })).toHaveAttribute("href", `${appConfig.basePath}/security/api-keys`);
