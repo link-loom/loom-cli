@@ -1,0 +1,10 @@
+:root {
+  --ct-bg-topbar-dark: var(--ct-gray-900);
+  --ct-gray-900: #233058;
+  --ct-unused: #ffffff;
+}
+/* The frame of the theme. */
+.content-page {
+  margin-top: 70px;
+  padding: 0 12px 65px 12px;
+}

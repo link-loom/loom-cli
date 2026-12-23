@@ -32,6 +32,13 @@ import {
   specifierOf,
 } from './transform.js';
 import { linkedStylesheets } from './stylesheets.js';
+import {
+  definedVariablesOf,
+  framePaddingOf,
+  legacyFrameStylesheet,
+  missingVariablesOf,
+  usedVariablesOf,
+} from './frame.js';
 import { targetOf, testPathOf } from './targets.js';
 import { kebabCase } from './naming.js';
 import { mergeTheme, withLegacyPalette } from './theme.js';
@@ -190,13 +197,15 @@ const sweepOrphans = (tree, candidates, carried) => {
 };
 
 // The old frame's outlet context, given by the new frame: the page name sets the page meta, `isAdmin` was always true.
+// The frame also says the page loaded, for the carried pages that never did: else the boot screen stays over them.
 const legacyFrameOutlet = (names) => `import { useMemo } from "react";
 import { Outlet } from "react-router-dom";
-import { usePageMetaActions } from "@link-loom/react-sdk";
+import { OnPageLoaded, usePageMetaActions } from "@link-loom/react-sdk";
 
 /**
- * The outlet the legacy frame rendered, with the context it gave its pages (${names.join(', ')}). \`setPageName\`
- * names the page in the new frame; \`context\` adds what the app gives besides.
+ * The outlet the legacy frame rendered, with the context it gave its pages${names.length ? ` (${names.join(', ')})` : ''}.
+ * \`setPageName\` names the page in the new frame; \`context\` adds what the app gives besides. Not every carried page
+ * says it loaded, so the frame says it for them.
  */
 export default function LegacyFrameOutlet({ context = null }) {
   const pageMeta = usePageMetaActions();
@@ -210,13 +219,18 @@ ${names
         ? '      isAdmin: true,'
         : `      ${name}: undefined,`,
   )
-  .join('\n')}
-      ...context,
+  .map((line) => `${line}\n`)
+  .join('')}      ...context,
     }),
     [pageMeta, context]
   );
 
-  return <Outlet context={frame} />;
+  return (
+    <>
+      <Outlet context={frame} />
+      <OnPageLoaded />
+    </>
+  );
 }
 `;
 
@@ -808,12 +822,58 @@ export const applyMigration = async ({ decisions, outDir, dryRun = false }) => {
     );
   }
 
+  // Two things of that stylesheet the carried pages cannot do without are written for them in legacy-frame.css: the
+  // space the old frame left around every page (the shell leaves it to its own surfaces), and the custom properties
+  // their code reads, which the shell does not define and which would draw nothing.
+  const legacyCss = stylesheets
+    .map((href) => fs.readFileSync(path.join(decisions.source, 'public', href), 'utf8'))
+    .join('\n');
+  const framePadding = framePaddingOf(legacyCss);
+  const legacyVariables = missingVariablesOf({
+    used: new Set(
+      [...targets.values()]
+        .filter((file) => /\.(jsx?|css)$/.test(file))
+        .flatMap((file) => [...usedVariablesOf(files.read(file, 'utf8') || '')]),
+    ),
+    legacy: definedVariablesOf(legacyCss),
+    defined: definedVariablesOf(
+      tree
+        .changes()
+        .filter((change) => change.content !== null && change.path.endsWith('.css'))
+        .map((change) => String(change.content))
+        .join('\n'),
+    ),
+  });
+  if (framePadding || legacyVariables.size) {
+    files.create(
+      'src/styles/legacy-frame.css',
+      legacyFrameStylesheet({ padding: framePadding, variables: legacyVariables }),
+    );
+    const styles = files.read('src/styles/index.css', 'utf8');
+    if (styles !== null && !styles.includes('legacy-frame.css')) {
+      const lastImport = [...styles.matchAll(/^@import [^;]+;\n/gm)].at(-1);
+      const at = lastImport ? lastImport.index + lastImport[0].length : 0;
+      files.overwrite(
+        'src/styles/index.css',
+        `${styles.slice(0, at)}@import "./legacy-frame.css";\n${styles.slice(at)}`,
+      );
+    }
+  }
+  if (legacyVariables.size) {
+    pending.push(
+      `${legacyVariables.size} properties of the legacy theme the carried code reads (${[...legacyVariables.keys()].join(', ')}) are defined in src/styles/legacy-frame.css with their light value: map them to the palette (THEME_COLORS, --ll-*), then remove them`,
+    );
+  }
+
   // The old frame handed its pages a context through <Outlet>: the new frame gives the same names, so carried pages
   // (and the layout pages that pass it on) keep reading them.
   const frameNames = decisions.outletContext || [];
+  const silentPages = [...targets.values()].filter(
+    (file) => /^src\/pages\/.*\.page\.jsx$/.test(file) && !(files.read(file, 'utf8') || '').includes('OnPageLoaded'),
+  );
   const layoutFile = 'src/layouts/LayoutApp.jsx';
   const layout = files.read(layoutFile, 'utf8');
-  if (frameNames.length && layout?.includes('<Outlet />')) {
+  if ((frameNames.length || silentPages.length) && layout?.includes('<Outlet />')) {
     files.create('src/components/layouts/legacy-frame/LegacyFrameOutlet.component.jsx', legacyFrameOutlet(frameNames));
     files.create('tests/components/layouts/legacy-frame/LegacyFrameOutlet.test.jsx', LEGACY_FRAME_OUTLET_TEST);
     files.overwrite(

@@ -265,6 +265,17 @@ describe('migrate apply', () => {
     expect(page).toContain('const { isAdmin } = useOutletContext();');
     expect(read('src/layouts/LayoutApp.jsx')).toContain('<LegacyFrameOutlet />');
     expect(read('src/components/layouts/legacy-frame/LegacyFrameOutlet.component.jsx')).toContain('isAdmin: true,');
+    // The frame says the page loaded, and gives back the space and the theme properties of the legacy stylesheet.
+    expect(read('src/components/layouts/legacy-frame/LegacyFrameOutlet.component.jsx')).toContain('<OnPageLoaded />');
+    const frameStyles = read('src/styles/legacy-frame.css');
+    expect(frameStyles).toMatch(
+      /\.content-page \.content \{\n {2}padding-right: 12px;\n {2}padding-bottom: 65px;\n {2}padding-left: 12px;\n\}/,
+    );
+    expect(frameStyles).toContain('--ct-bg-topbar-dark: var(--ct-gray-900);');
+    expect(frameStyles).toContain('--ct-gray-900: #233058;');
+    expect(frameStyles).not.toContain('--ct-unused');
+    expect(read('src/styles/index.css')).toContain('@import "./legacy-frame.css";');
+    expect(read('MIGRATION.md')).toContain('--ct-bg-topbar-dark');
     expect(page).toContain('import ItemSummary from "@components/pages/item/ItemSummary.component";');
 
     const summary = read('src/components/pages/item/ItemSummary.component.jsx');
