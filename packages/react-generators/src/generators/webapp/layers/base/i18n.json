@@ -7,7 +7,12 @@
     },
     "common": {
       "loading": "Loading",
-      "noScript": "{name} needs JavaScript turned on."
+      "noScript": "{name} needs JavaScript turned on.",
+      "cancel": "Cancel",
+      "close": "Close",
+      "untitled": "Untitled",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied"
     },
     "shell": {
       "skipToContent": "Skip to content",
@@ -71,11 +76,6 @@
     "account": {
       "profile": {
         "title": "My profile"
-      },
-      "signOutEverywhere": {
-        "title": "Sign out everywhere",
-        "description": "Ends your session in every browser and device where {name} is open.",
-        "action": "Sign out everywhere"
       }
     },
     "management": {
@@ -87,7 +87,84 @@
       }
     },
     "security": {
-      "title": "Security"
+      "title": "Security",
+      "apiKey": {
+        "singular": "API key",
+        "plural": "API keys",
+        "management": "API key management",
+        "description": "Keys that let other systems, such as SAP or Oracle, connect to {name}.",
+        "new": "New API key",
+        "create": "Create API key",
+        "nameThis": "Name this API key",
+        "address": "Address for the other system",
+        "howToConnect": "How to connect",
+        "emptyTitle": "No API keys yet",
+        "emptyDescription": "Create one to connect a system such as SAP or Oracle.",
+        "notFound": "This API key does not exist, or you cannot see it.",
+        "loadError": "We could not load the API keys",
+        "retry": "Retry",
+        "actionFailed": "That did not work. Try again.",
+        "copied": "Copied",
+        "never": "Never",
+        "neverUsed": "Not used yet",
+        "permissionsTab": "Permissions",
+        "choosePermission": "Choose at least one permission.",
+        "expired": "Expired",
+        "permissions": {
+          "writeCode": "Data.Write",
+          "readCode": "Data.Read",
+          "write": "Write data",
+          "writeHint": "Create and change records.",
+          "read": "Read data",
+          "readHint": "List and read records."
+        },
+        "expiry": {
+          "label": "Expires",
+          "days90": "In 90 days",
+          "days365": "In 1 year",
+          "never": "Never"
+        },
+        "columns": {
+          "name": "Name",
+          "permissions": "Permissions",
+          "value": "Value",
+          "created": "Created",
+          "lastUsed": "Last used",
+          "expires": "Expires"
+        },
+        "actions": {
+          "copy": "Copy",
+          "copyId": "Copy ID",
+          "copyLink": "Copy link",
+          "newTab": "Open in a new tab",
+          "edit": "Edit",
+          "rotate": "Rotate",
+          "revoke": "Revoke"
+        },
+        "revokeConfirm": {
+          "title": "Revoke this API key?",
+          "description": "The systems that use it stop connecting at once. This cannot be undone.",
+          "action": "Revoke"
+        },
+        "rotateConfirm": {
+          "title": "Rotate this API key?",
+          "description": "You get a new value and the current one stops working at once.",
+          "action": "Rotate"
+        },
+        "secret": {
+          "title": "Copy the API key now",
+          "description": "For security it is shown only this time. Save it in the system that will use it.",
+          "copyKey": "Copy API key",
+          "done": "I saved it"
+        },
+        "connect": {
+          "title": "Connect another system",
+          "description": "The other system sends the key in the api-key header of each request.",
+          "call": "Call {name}",
+          "copy": "Copy",
+          "close": "Close"
+        }
+      }
     },
     "manageApp": {
       "title": "Manage {name}",
@@ -161,6 +238,21 @@
       "title": "This page is not here",
       "description": "The address may be wrong, or the page may have moved.",
       "action": "Go to the overview"
+    },
+    "shared": {
+      "collectionList": {
+        "status": "Status",
+        "createdWithin": "Created",
+        "anyTime": "Any time",
+        "last7Days": "Last 7 days",
+        "last30Days": "Last 30 days",
+        "sortBy": "Sort by",
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "byName": "Name",
+        "showDeleted": "Show deleted",
+        "copy": "Copy"
+      }
     }
   },
   "es": {
@@ -171,7 +263,12 @@
     },
     "common": {
       "loading": "Cargando",
-      "noScript": "{name} necesita JavaScript activado."
+      "noScript": "{name} necesita JavaScript activado.",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "untitled": "Sin título",
+      "copyLink": "Copiar enlace",
+      "linkCopied": "Enlace copiado"
     },
     "shell": {
       "skipToContent": "Ir al contenido",
@@ -235,11 +332,6 @@
     "account": {
       "profile": {
         "title": "Mi perfil"
-      },
-      "signOutEverywhere": {
-        "title": "Cerrar sesión en todas partes",
-        "description": "Cierra tu sesión en cada navegador y dispositivo donde tengas {name} abierto.",
-        "action": "Cerrar sesión en todas partes"
       }
     },
     "management": {
@@ -251,7 +343,84 @@
       }
     },
     "security": {
-      "title": "Seguridad"
+      "title": "Seguridad",
+      "apiKey": {
+        "singular": "Clave de API",
+        "plural": "Claves de API",
+        "management": "Gestión de claves de API",
+        "description": "Claves con las que otros sistemas, como SAP u Oracle, se conectan a {name}.",
+        "new": "Nueva clave de API",
+        "create": "Crear clave de API",
+        "nameThis": "Ponle nombre a esta clave",
+        "address": "Dirección para el otro sistema",
+        "howToConnect": "Cómo conectar",
+        "emptyTitle": "Aún no hay claves de API",
+        "emptyDescription": "Crea una para conectar un sistema como SAP u Oracle.",
+        "notFound": "Esta clave de API no existe o no puedes verla.",
+        "loadError": "No pudimos cargar las claves de API",
+        "retry": "Reintentar",
+        "actionFailed": "No funcionó. Inténtalo de nuevo.",
+        "copied": "Copiado",
+        "never": "Nunca",
+        "neverUsed": "Sin usar todavía",
+        "permissionsTab": "Permisos",
+        "choosePermission": "Elige al menos un permiso.",
+        "expired": "Vencida",
+        "permissions": {
+          "writeCode": "Data.Write",
+          "readCode": "Data.Read",
+          "write": "Escribir datos",
+          "writeHint": "Crear y cambiar registros.",
+          "read": "Leer datos",
+          "readHint": "Listar y leer registros."
+        },
+        "expiry": {
+          "label": "Vence",
+          "days90": "En 90 días",
+          "days365": "En 1 año",
+          "never": "Nunca"
+        },
+        "columns": {
+          "name": "Nombre",
+          "permissions": "Permisos",
+          "value": "Valor",
+          "created": "Creada",
+          "lastUsed": "Último uso",
+          "expires": "Vence"
+        },
+        "actions": {
+          "copy": "Copiar",
+          "copyId": "Copiar ID",
+          "copyLink": "Copiar enlace",
+          "newTab": "Abrir en otra pestaña",
+          "edit": "Editar",
+          "rotate": "Rotar",
+          "revoke": "Revocar"
+        },
+        "revokeConfirm": {
+          "title": "¿Revocar esta clave de API?",
+          "description": "Los sistemas que la usan dejan de conectarse de inmediato. No se puede deshacer.",
+          "action": "Revocar"
+        },
+        "rotateConfirm": {
+          "title": "¿Rotar esta clave de API?",
+          "description": "Recibes un valor nuevo y el actual deja de funcionar de inmediato.",
+          "action": "Rotar"
+        },
+        "secret": {
+          "title": "Copia la clave ahora",
+          "description": "Por seguridad solo se muestra esta vez. Guárdala en el sistema que la usará.",
+          "copyKey": "Copiar clave",
+          "done": "Ya la guardé"
+        },
+        "connect": {
+          "title": "Conectar otro sistema",
+          "description": "El otro sistema envía la clave en la cabecera api-key de cada solicitud.",
+          "call": "Llamar a {name}",
+          "copy": "Copiar",
+          "close": "Cerrar"
+        }
+      }
     },
     "manageApp": {
       "title": "Gestionar {name}",
@@ -325,6 +494,21 @@
       "title": "Esta página no está aquí",
       "description": "Puede que la dirección esté mal escrita o que la página se haya movido.",
       "action": "Ir al inicio"
+    },
+    "shared": {
+      "collectionList": {
+        "status": "Estado",
+        "createdWithin": "Creado",
+        "anyTime": "Cualquier fecha",
+        "last7Days": "Últimos 7 días",
+        "last30Days": "Últimos 30 días",
+        "sortBy": "Ordenar por",
+        "newest": "Más recientes",
+        "oldest": "Más antiguos",
+        "byName": "Nombre",
+        "showDeleted": "Mostrar eliminados",
+        "copy": "Copiar"
+      }
     }
   },
   "zh": {
@@ -335,7 +519,12 @@
     },
     "common": {
       "loading": "加载中",
-      "noScript": "{name} 需要启用 JavaScript。"
+      "noScript": "{name} 需要启用 JavaScript。",
+      "cancel": "取消",
+      "close": "关闭",
+      "untitled": "未命名",
+      "copyLink": "复制链接",
+      "linkCopied": "链接已复制"
     },
     "shell": {
       "skipToContent": "跳到主要内容",
@@ -399,11 +588,6 @@
     "account": {
       "profile": {
         "title": "我的资料"
-      },
-      "signOutEverywhere": {
-        "title": "在所有设备上退出",
-        "description": "结束你在所有打开 {name} 的浏览器和设备上的会话。",
-        "action": "在所有设备上退出"
       }
     },
     "management": {
@@ -415,7 +599,84 @@
       }
     },
     "security": {
-      "title": "安全"
+      "title": "安全",
+      "apiKey": {
+        "singular": "API 密钥",
+        "plural": "API 密钥",
+        "management": "API 密钥管理",
+        "description": "供 SAP、Oracle 等其他系统连接 {name} 使用的密钥。",
+        "new": "新建 API 密钥",
+        "create": "创建 API 密钥",
+        "nameThis": "为此 API 密钥命名",
+        "address": "提供给其他系统的地址",
+        "howToConnect": "如何连接",
+        "emptyTitle": "还没有 API 密钥",
+        "emptyDescription": "创建一个，用于连接 SAP 或 Oracle 等系统。",
+        "notFound": "此 API 密钥不存在，或你无权查看。",
+        "loadError": "无法加载 API 密钥",
+        "retry": "重试",
+        "actionFailed": "操作未成功，请重试。",
+        "copied": "已复制",
+        "never": "永不",
+        "neverUsed": "尚未使用",
+        "permissionsTab": "权限",
+        "choosePermission": "请至少选择一项权限。",
+        "expired": "已过期",
+        "permissions": {
+          "writeCode": "Data.Write",
+          "readCode": "Data.Read",
+          "write": "写入数据",
+          "writeHint": "创建和修改记录。",
+          "read": "读取数据",
+          "readHint": "列出和查看记录。"
+        },
+        "expiry": {
+          "label": "过期时间",
+          "days90": "90 天后",
+          "days365": "1 年后",
+          "never": "永不"
+        },
+        "columns": {
+          "name": "名称",
+          "permissions": "权限",
+          "value": "值",
+          "created": "创建时间",
+          "lastUsed": "最近使用",
+          "expires": "过期时间"
+        },
+        "actions": {
+          "copy": "复制",
+          "copyId": "复制 ID",
+          "copyLink": "复制链接",
+          "newTab": "在新标签页中打开",
+          "edit": "编辑",
+          "rotate": "轮换",
+          "revoke": "撤销"
+        },
+        "revokeConfirm": {
+          "title": "撤销此 API 密钥？",
+          "description": "使用它的系统将立即无法连接。此操作无法撤销。",
+          "action": "撤销"
+        },
+        "rotateConfirm": {
+          "title": "轮换此 API 密钥？",
+          "description": "你将获得一个新值，当前的值立即失效。",
+          "action": "轮换"
+        },
+        "secret": {
+          "title": "请立即复制密钥",
+          "description": "出于安全考虑，密钥只显示这一次。请保存到使用它的系统中。",
+          "copyKey": "复制密钥",
+          "done": "我已保存"
+        },
+        "connect": {
+          "title": "连接其他系统",
+          "description": "其他系统在每个请求的 api-key 请求头中发送密钥。",
+          "call": "调用 {name}",
+          "copy": "复制",
+          "close": "关闭"
+        }
+      }
     },
     "manageApp": {
       "title": "管理 {name}",
@@ -489,6 +750,21 @@
       "title": "此页面不存在",
       "description": "地址可能有误，或页面已经移动。",
       "action": "前往概览"
+    },
+    "shared": {
+      "collectionList": {
+        "status": "状态",
+        "createdWithin": "创建时间",
+        "anyTime": "不限",
+        "last7Days": "最近7天",
+        "last30Days": "最近30天",
+        "sortBy": "排序方式",
+        "newest": "最新",
+        "oldest": "最早",
+        "byName": "名称",
+        "showDeleted": "显示已删除",
+        "copy": "复制"
+      }
     }
   }
 }

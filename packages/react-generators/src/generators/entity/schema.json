@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "link-loom/react-generators/entity",
   "title": "Entity",
-  "description": "Adds a CRUD for one entity of a domain, built only from the kit of @link-loom/react-sdk: a list (ListSurface with search, view modes, pagination and row actions from the standard catalog), the record (EntityRecordDialog over the list and its own page, where creating is the record before it exists and fields are edited in place), a service on BaseApi, its routes, the sidebar row, the Omnisearch category, en/es copy and the tests. Nothing is inferred: choose the list preset and the actions.",
+  "description": "Adds a CRUD for one entity of a domain, built only from the kit of @link-loom/react-sdk: a list (DataCollection: a table or cards, filters, the address of the view, numbered pages and row actions from the standard catalog), the record (EntityRecordDialog over the list and its own page, where creating is the record before it exists and fields are edited in place), a service on BaseApi, its routes, the sidebar row, the Omnisearch category, en/es copy and the tests. Nothing is inferred: choose the list preset and the actions.",
   "type": "object",
   "additionalProperties": false,
   "required": ["domain", "entity"],
@@ -172,7 +172,7 @@
       "type": "string",
       "enum": ["standard", "compact", "cards"],
       "default": "standard",
-      "description": "standard: header with description, search, table and grid. compact: table only, no description or grid. cards: grid first, table on demand",
+      "description": "standard: title, description and the collection as a table. compact: the same without a description. cards: cards first. Every preset switches between table and cards, and searches unless it is scoped to an organization",
       "x-prompt": {
         "en": "List",
         "es": "Lista"
@@ -180,14 +180,14 @@
       "x-order": 10,
       "x-enum-labels": {
         "en": {
-          "standard": "Standard — search, table and grid",
-          "compact": "Compact — a table only",
-          "cards": "Cards — grid first"
+          "standard": "Standard — table first",
+          "compact": "Compact — no description",
+          "cards": "Cards — cards first"
         },
         "es": {
-          "standard": "Estándar — búsqueda, tabla y cuadrícula",
-          "compact": "Compacta — solo una tabla",
-          "cards": "Tarjetas — cuadrícula primero"
+          "standard": "Estándar — tabla primero",
+          "compact": "Compacta — sin descripción",
+          "cards": "Tarjetas — tarjetas primero"
         }
       }
     },

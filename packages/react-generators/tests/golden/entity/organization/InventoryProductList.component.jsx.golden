@@ -1,22 +1,22 @@
 import { useMemo, useState } from "react";
 import { Snackbar } from "@mui/material";
-import { AddOutlined as AddIcon } from "@mui/icons-material";
-import { ListSurface, NameCell, TextCell, rowActionItems, useDataQuery, useEntityRoute, useListState, useViewMode } from "@link-loom/react-sdk";
+import { DeleteOutlineOutlined, VisibilityOutlined } from "@mui/icons-material";
+import { DataCollection, ROW_ACTION_LABELS, useEntityRoute } from "@link-loom/react-sdk";
 
 import { useCopy, useLocale } from "@i18n/index";
-import { iconElement } from "@constants/iconLibrary";
 import { appUrl } from "@utils/paths.utils";
 import { copyText } from "@utils/clipboard.utils";
 import useCurrentUser from "@hooks/useCurrentUser.hook";
+import useCollectionList from "@hooks/useCollectionList.hook";
+import CollectionScreen from "@components/shared/collection-screen/CollectionScreen.component";
 import InventoryProductService from "@services/inventory/product/inventory-product.service";
 import InventoryProductDialog from "../record/InventoryProductDialog.component";
 import InventoryProductQuickActions from "../quick-actions/InventoryProductQuickActions.component";
 import { recordPath } from "../inventory-product.utils";
 
-const FILTERS = {};
-const ROW_ACTIONS = ["quickview", "open-new-tab", "copy-link", "delete"];
-const VIEW_MODES = ["list", "grid"];
 const NOTICE_MS = 2500;
+
+const isDeleted = (row) => row?.status?.name === "deleted";
 
 /**
  * The products of the person's organization, a page at a time. A row opens the product over the list (?id=); ?new=1 opens the form of a new one.
@@ -25,18 +25,22 @@ export default function InventoryProductListComponent() {
   const copy = useCopy();
   const { locale } = useLocale();
   const route = useEntityRoute();
-  const list = useListState(FILTERS);
-  const { viewMode, setViewMode } = useViewMode({ modes: VIEW_MODES, defaultMode: "list" });
   const { organizationId } = useCurrentUser();
   const service = useMemo(() => new InventoryProductService(), []);
+  const entityCopy = copy.inventory.product;
+  const catalog = ROW_ACTION_LABELS[locale] || ROW_ACTION_LABELS.en;
+  const { loading, reload, collectionProps } = useCollectionList({
+    ready: Boolean(organizationId),
+    load: async ({ page, pageSize, exclude_status }) => ({
+      success: true,
+      result: await service.list({ organizationId, page, pageSize, showDeleted: !exclude_status }),
+    }),
+    // Turn these on once the backend orders and filters by creation date (sort, created_from).
+    byDate: false,
+    nameField: "",
+  });
   const [pending, setPending] = useState(null);
   const [notice, setNotice] = useState("");
-  const entityCopy = copy.inventory.product;
-  const query = useDataQuery(
-    () => service.list({ organizationId, ...list.pagination }),
-    [organizationId, list.key, list.pagination.page, list.pagination.pageSize],
-    { enabled: Boolean(organizationId) }
-  );
 
   const notify = async (text, message) => {
     if (await copyText(text)) {
@@ -44,64 +48,104 @@ export default function InventoryProductListComponent() {
     }
   };
 
-  const handlers = {
-    quickview: (row) => route.openEntity(row.id),
-    openNewTab: (row) => window.open(appUrl(recordPath(row.id)), "_blank", "noopener"),
-    copyLink: (row) => notify(`${window.location.origin}${appUrl(recordPath(row.id))}`, copy.common.linkCopied),
-    remove: (row) => setPending({ action: "delete", record: row }),
+  // A deleted product is only there to be looked up, so a click on it opens nothing.
+  const openRecord = (row) => {
+    if (!isDeleted(row)) {
+      route.openEntity(row.id);
+    }
   };
 
-  const getActions = (row) => rowActionItems({ actions: ROW_ACTIONS, record: row, handlers, locale });
+  const actions = [
+    {
+      id: "copy",
+      label: copy.shared.collectionList.copy,
+      type: "group",
+      items: [
+        { id: "copy-link", label: catalog["copy-link"], hidden: isDeleted },
+        { id: "open-new-tab", label: catalog["open-new-tab"], hidden: isDeleted },
+      ],
+    },
+    {
+      id: "quickview",
+      icon: <VisibilityOutlined className="me-1" fontSize="small" />,
+      label: catalog["quickview"],
+      type: "action",
+      hidden: isDeleted,
+    },
+    {
+      id: "delete",
+      icon: <DeleteOutlineOutlined className="me-1" fontSize="small" />,
+      label: catalog["delete"],
+      type: "action",
+      hidden: isDeleted,
+    },
+  ];
+
+  const itemOnAction = (action, row) => {
+    switch (action) {
+      case "quickview":
+        route.openEntity(row.id);
+        break;
+      case "open-new-tab":
+        window.open(appUrl(recordPath(row.id)), "_blank", "noopener");
+        break;
+      case "copy-link":
+        notify(`${window.location.origin}${appUrl(recordPath(row.id))}`, copy.common.linkCopied);
+        break;
+      case "delete":
+        setPending({ action, record: row });
+        break;
+      default:
+        break;
+    }
+  };
 
   const columns = [
     {
       field: "name",
       headerName: entityCopy.fields.name,
-      flex: 1,
-      minWidth: 200,
-      renderCell: ({ row }) => <NameCell title={row.name} untitled={copy.common.untitled} />,
+      flex: 1.2,
+      minWidth: 160,
+      sortable: false,
+      renderCell: ({ row }) => (
+        <span className={`d-block text-truncate${isDeleted(row) ? " text-muted text-decoration-line-through" : ""}`}>
+          {row.name || copy.common.untitled}
+        </span>
+      ),
     },
     {
       field: "sku",
       headerName: entityCopy.fields.sku,
-      width: 180,
-      minContainerWidth: 560,
-      renderCell: ({ row }) => <TextCell value={row.sku} />,
+      flex: 1,
+      minWidth: 100,
+      sortable: false,
     },
   ];
 
   return (
-    <ListSurface
-      icon={iconElement("list")}
-      title={entityCopy.plural}
-      description={entityCopy.description}
-      primaryAction={{ id: "create", label: entityCopy.new, icon: <AddIcon />, onClick: () => route.startCreate() }}
-      viewMode={viewMode}
-      viewModes={VIEW_MODES}
-      onViewModeChange={setViewMode}
-      query={query}
-      pagination={{ ...list.pagination, onChange: list.setPagination }}
-      columns={columns}
-      getActions={getActions}
-      onOpen={(row) => route.openEntity(row.id)}
-      card={(row) => ({
-        title: row.name,
-        meta: [row.sku].filter(Boolean).join(" · "),
-        icon: iconElement("list"),
-      })}
-      filtersActive={list.active}
-      onClearFilters={list.clear}
-      empty={{
-        title: entityCopy.emptyTitle,
-        description: entityCopy.emptyDescription,
-        filteredTitle: entityCopy.filteredEmptyTitle,
-      }}
-      untitledLabel={copy.common.untitled}
-      locale={locale}
-    >
-      <InventoryProductDialog onChanged={query.refresh} />
-      <InventoryProductQuickActions pending={pending} onClose={() => setPending(null)} onDone={() => query.refresh()} />
+    <>
+      <CollectionScreen
+        title={entityCopy.plural}
+        description={entityCopy.description}
+        createLabel={entityCopy.new}
+        onCreate={() => route.startCreate()}
+        disabled={loading}
+      >
+        <DataCollection
+          {...collectionProps}
+          storageKey="inventory.product.collection"
+          columns={columns}
+          actions={actions}
+          onMenuItemClick={itemOnAction}
+          onOpen={openRecord}
+          onCreate={() => route.startCreate()}
+          emptyState={{ title: entityCopy.emptyTitle, description: entityCopy.emptyDescription, createLabel: entityCopy.new }}
+        />
+      </CollectionScreen>
+
+      <InventoryProductDialog onChanged={reload} />
+      <InventoryProductQuickActions pending={pending} onClose={() => setPending(null)} onDone={() => reload()} />
       <Snackbar open={Boolean(notice)} message={notice} autoHideDuration={NOTICE_MS} onClose={() => setNotice("")} />
-    </ListSurface>
+    </>
   );
 }

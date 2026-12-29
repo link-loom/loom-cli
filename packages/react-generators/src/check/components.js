@@ -25,7 +25,7 @@ export const recordRule = {
       source: '@mui/material',
       names: ['Dialog', 'Table', 'TableBody', 'TableRow', 'TableCell', 'TableHead'],
       message: (name) =>
-        `${name} from @mui/material: a record is EntityRecordDialog and a list is ListSurface (npx link-loom add entity)`,
+        `${name} from @mui/material: a record is EntityRecordDialog and a list is DataCollection (npx link-loom add entity)`,
     }),
     ...forbiddenImports(project, {
       scope: DOMAIN_COMPONENT,
@@ -38,7 +38,7 @@ export const recordRule = {
       .flatMap((file) => [
         ...importSources(project.ast(file))
           .filter((entry) => entry.source.startsWith('@mui/x-data-grid'))
-          .map((entry) => ({ file, line: entry.line, message: 'A hand-made grid: lists use ListSurface' })),
+          .map((entry) => ({ file, line: entry.line, message: 'A hand-made grid: lists use DataCollection' })),
         ...(/\brender(Detail|Form)=/.test(project.read(file))
           ? [{ file, message: 'renderDetail/renderForm split the record: one renderRecord reads and edits' }]
           : []),

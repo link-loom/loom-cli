@@ -1,0 +1,249 @@
+import { useMemo, useState } from "react";
+import { Link } from "@mui/material";
+import { Autorenew as RotateIcon, Delete as RevokeIcon, Edit as EditIcon, HelpOutline as HelpIcon } from "@mui/icons-material";
+import { DataCollection, openSnackbar, useEntityRoute } from "@link-loom/react-sdk";
+
+import { useCopy, useLocale } from "@i18n/index";
+import { copyText } from "@utils/clipboard.utils";
+import useCurrentUser from "@hooks/useCurrentUser.hook";
+import useCollectionList from "@hooks/useCollectionList.hook";
+import CollectionScreen from "@components/shared/collection-screen/CollectionScreen.component";
+import SecurityApiKeyService from "@services/security/api-key/security-api-key.service";
+import SecurityApiKeyConnectComponent from "../connect/SecurityApiKeyConnect.component";
+import SecurityApiKeyQuickActionsComponent from "../quick-actions/SecurityApiKeyQuickActions.component";
+import SecurityApiKeyDialogComponent from "../record/SecurityApiKeyDialog.component";
+import { ApiKeyName, ApiKeyPermissions } from "./SecurityApiKeyCells.component";
+<% if (layers.commandCenter) { -%>
+import SecurityApiKeyListSommatic from "./SecurityApiKeyList.sommatic";
+<% } -%>
+import { agoOf, recordUrl } from "../security-api-key.utils";
+
+// Revoking cannot be undone, so a deleted key is only there to be looked up.
+const isDeleted = (entity) => entity?.status?.name === "deleted";
+
+/** The API keys of the person's organization, as a table or as cards. */
+function SecurityApiKeyListComponent() {
+  // -----------------------------------------------------
+  // 1. Hooks
+  // -----------------------------------------------------
+  const copy = useCopy();
+  const { locale } = useLocale();
+  const route = useEntityRoute();
+  const { organizationId } = useCurrentUser();
+  const service = useMemo(() => new SecurityApiKeyService(), []);
+  const entityCopy = copy.security.apiKey;
+
+  // -----------------------------------------------------
+  // 2. Models / State
+  // -----------------------------------------------------
+  const { statuses, loading, reload, collectionProps } = useCollectionList({
+    ready: Boolean(organizationId),
+    load: async ({ page, pageSize, exclude_status }) => ({
+      success: true,
+      result: await service.list({ organizationId, page, pageSize, showDeleted: !exclude_status }),
+    }),
+    loadStatuses: async () => ({ result: await service.statuses({ organizationId }) }),
+    // The backend only pages the keys and leaves the deleted ones out: turn these on once it filters and orders.
+    byStatus: false,
+    byDate: false,
+    nameField: "",
+  });
+
+  // -----------------------------------------------------
+  // 3. UI States
+  // -----------------------------------------------------
+  const [pending, setPending] = useState(null);
+  const [connect, setConnect] = useState(null);
+
+  // -----------------------------------------------------
+  // 4. Configs / Constants
+  // -----------------------------------------------------
+  const actions = [
+    {
+      id: "copy",
+      label: entityCopy.actions.copy,
+      type: "group",
+      items: [
+        { id: "copy-id", label: entityCopy.actions.copyId },
+        { id: "copy-link", label: entityCopy.actions.copyLink, hidden: isDeleted },
+        { id: "new-tab", label: entityCopy.actions.newTab, hidden: isDeleted },
+      ],
+    },
+    {
+      id: "edit",
+      icon: <EditIcon className="me-1" fontSize="small" />,
+      label: entityCopy.actions.edit,
+      type: "action",
+      hidden: isDeleted,
+    },
+    {
+      id: "rotate",
+      icon: <RotateIcon className="me-1" fontSize="small" />,
+      label: entityCopy.actions.rotate,
+      type: "action",
+      hidden: isDeleted,
+    },
+    {
+      id: "revoke",
+      icon: <RevokeIcon className="me-1" fontSize="small" />,
+      label: entityCopy.actions.revoke,
+      type: "action",
+      hidden: isDeleted,
+    },
+  ];
+
+  const columns = [
+    {
+      field: "name",
+      headerName: entityCopy.columns.name,
+      flex: 1.2,
+      minWidth: 170,
+      sortable: false,
+      renderCell: ({ row }) => <ApiKeyName entity={row} statuses={statuses} onStatusChange={updateStatus} />,
+    },
+    {
+      field: "key_hint",
+      headerName: entityCopy.columns.value,
+      width: 140,
+      sortable: false,
+      renderCell: ({ value }) => <span className="font-monospace text-muted">{value}</span>,
+    },
+    {
+      field: "scopes",
+      headerName: entityCopy.columns.permissions,
+      flex: 1.4,
+      minWidth: 170,
+      sortable: false,
+      renderCell: ({ row }) => <ApiKeyPermissions scopes={row.scopes} />,
+    },
+    {
+      field: "last_used_at",
+      headerName: entityCopy.columns.lastUsed,
+      width: 95,
+      sortable: false,
+      renderCell: ({ row }) => agoOf(row.last_used_at, { locale }),
+    },
+    {
+      field: "created",
+      headerName: entityCopy.columns.created,
+      width: 90,
+      sortable: false,
+      renderCell: ({ row }) => agoOf(row.created?.timestamp, { locale }),
+    },
+  ];
+
+  // -----------------------------------------------------
+  // 5. Component Functions
+  // -----------------------------------------------------
+  const copyValue = async (text) => {
+    if (await copyText(text)) {
+      openSnackbar(entityCopy.copied, "success");
+    }
+  };
+
+  const updateStatus = async (entity, status) => {
+    // Deleting a key is revoking it, so it asks first.
+    if (status.name === "deleted") {
+      setPending({ action: "revoke", entity });
+      return;
+    }
+
+    try {
+      await service.edit(entity.id, { status });
+    } catch (error) {
+      openSnackbar(error.message || entityCopy.actionFailed, "error");
+      return;
+    }
+
+    reload();
+  };
+
+  // A deleted key is only there to be looked up, so a click on it opens nothing.
+  const openRecord = (entity) => {
+    if (!isDeleted(entity)) {
+      route.openEntity(entity.id);
+    }
+  };
+
+  const itemOnAction = (action, entity) => {
+    switch (action) {
+      case "edit":
+        route.openEntity(entity.id);
+        break;
+      case "rotate":
+      case "revoke":
+        setPending({ action, entity });
+        break;
+      case "copy-id":
+        copyValue(entity.id);
+        break;
+      case "copy-link":
+        copyValue(recordUrl(entity.id));
+        break;
+      case "new-tab":
+        window.open(recordUrl(entity.id), "_blank", "noopener");
+        break;
+      default:
+        break;
+    }
+  };
+
+  // A new value (created or rotated) is shown right away: the backend never answers it again.
+  const onSecret = (secret) => {
+    setConnect({ secret });
+    reload();
+  };
+
+  const onRotatedOrRevoked = (entity) => (entity?.key ? onSecret(entity.key) : reload());
+
+  // -----------------------------------------------------
+  // 7. Render
+  // -----------------------------------------------------
+  return (
+    <>
+<% if (layers.commandCenter) { -%>
+      <SecurityApiKeyListSommatic />
+<% } -%>
+      <CollectionScreen
+        title={
+          <>
+            {entityCopy.management}
+            <Link
+              component="button"
+              type="button"
+              underline="hover"
+              className="text-muted d-inline-flex align-items-center gap-1 ms-2 align-middle"
+              color="inherit"
+              sx={{ fontSize: 12 }}
+              onClick={() => setConnect({})}
+            >
+              <HelpIcon sx={{ fontSize: 14 }} />
+              {entityCopy.howToConnect}
+            </Link>
+          </>
+        }
+        description={entityCopy.description}
+        createLabel={entityCopy.new}
+        onCreate={() => route.startCreate()}
+        disabled={loading}
+      >
+        <DataCollection
+          {...collectionProps}
+          storageKey="security.api-key.collection"
+          columns={columns}
+          actions={actions}
+          onMenuItemClick={itemOnAction}
+          onOpen={openRecord}
+          onCreate={() => route.startCreate()}
+          emptyState={{ title: entityCopy.emptyTitle, description: entityCopy.emptyDescription, createLabel: entityCopy.new }}
+        />
+      </CollectionScreen>
+
+      <SecurityApiKeyDialogComponent onChanged={reload} onSecret={onSecret} />
+      <SecurityApiKeyQuickActionsComponent pending={pending} onClose={() => setPending(null)} onDone={onRotatedOrRevoked} />
+      <SecurityApiKeyConnectComponent open={Boolean(connect)} secret={connect?.secret} onClose={() => setConnect(null)} />
+    </>
+  );
+}
+
+export default SecurityApiKeyListComponent;

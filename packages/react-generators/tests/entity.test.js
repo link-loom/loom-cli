@@ -138,7 +138,7 @@ describe('entity copy', () => {
 
     expect(feminine).toMatchObject({
       new: 'Nueva clave de API',
-      filteredEmptyTitle: 'Ninguna clave de API coincide con estos filtros',
+      emptyTitle: 'Aún no hay claves de API',
       deleteConfirm: { title: '¿Eliminar esta clave de API?' },
     });
     expect(masculine).toMatchObject({ new: 'Nuevo producto', deleteConfirm: { title: '¿Eliminar este producto?' } });
@@ -159,12 +159,12 @@ describe('entity copy', () => {
 });
 
 describe('entity generator', () => {
-  it('is how every app gets its API keys', async () => {
+  it('finds the API keys screen every app is born with', async () => {
     const { read } = await createApp();
     const manifest = JSON.parse(read('loom.json'));
 
     expect(read('src/components/pages/security/api-key/list/SecurityApiKeyList.component.jsx')).toContain(
-      'service.list({ organizationId, ...list.pagination })',
+      'const { statuses, loading, reload, collectionProps } = useCollectionList({',
     );
     expect(read('src/services/security/api-key/security-api-key.service.js')).toContain(
       'const ENDPOINT = "/security/api-key";',
@@ -180,7 +180,7 @@ describe('entity generator', () => {
         domain: 'security',
         entity: 'api-key',
         scope: 'organization',
-        customActions: ['copy-key', 'rotate'],
+        customActions: ['rotate'],
       }),
     ]);
   });
@@ -221,6 +221,25 @@ describe('entity generator', () => {
     expect(read('src/i18n/es.js')).toContain('new: "Nuevo producto",');
     expect(read('src/services/inventory/product/inventory-product.service.js')).toContain('async archive(id)');
     expect(outcome.warnings).toEqual([]);
+  });
+
+  it('brings the shared list pieces to a webapp created before them', async () => {
+    const { tree, directory, read, add } = await createApp();
+    const pieces = [
+      'src/hooks/useCollectionList.hook.js',
+      'src/components/shared/collection-screen/CollectionScreen.component.jsx',
+    ];
+    for (const file of pieces) {
+      tree.delete(`${directory}/${file}`);
+    }
+    tree.overwrite(`${directory}/src/i18n/en.js`, read('src/i18n/en.js').replace('collectionList', 'previousList'));
+
+    await add(PRODUCT);
+
+    for (const file of pieces) {
+      expect(tree.exists(`${directory}/${file}`)).toBe(true);
+    }
+    expect(read('src/i18n/en.js')).toContain('collectionList');
   });
 
   it('tells Omnisearch which field titles an item when it is not its name', async () => {

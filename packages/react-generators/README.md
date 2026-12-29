@@ -26,7 +26,7 @@ VERIPASS_API_KEY=… npx link-loom create webapp --name "Acme Admin" --variant a
 ## `entity`
 
 A CRUD for one entity, inside a webapp, from the record and list kit of `@link-loom/react-sdk`: the list
-(`ListSurface`: search, list or grid, pagination, row actions from the standard catalog), the record as Mi Retail
+(`DataCollection`: a table or cards, filters kept in the address, numbered pages, row actions from the standard catalog), the record as Mi Retail
 shows it (title and icon in the header, properties as quiet fields in the grey band, long texts in Details; creating
 is the same record before it exists), over the list (`?id=`, `?new=1`) and on its own page, a service on `BaseApi`, the
 routes, the sidebar row, the Omnisearch category, the + menu entry, the en/es copy and the tests (unit and flow).

@@ -1,0 +1,81 @@
+import { appPath, appUrl } from "@utils/paths.utils";
+
+/** The list of API keys, under the app's base route; each key also has its own page under it. */
+export const LIST_PATH = "/security/api-keys";
+
+/** The page of one API key. */
+export const recordPath = (id) => `${LIST_PATH}/${encodeURIComponent(id)}`;
+
+/** The same page as a link that leaves the router. */
+export const recordUrl = (id) => `${window.location.origin}${appUrl(recordPath(id))}`;
+
+/** The list as a breadcrumb reaches it. */
+export const listPath = () => appPath(LIST_PATH);
+
+/** What a key may do, as the backend names it. Replace them with the permissions of this product. */
+export const SCOPES = Object.freeze({ write: "data.write", read: "data.read" });
+
+/** Days a new key lasts; an empty value never expires. */
+export const EXPIRY_DAYS = Object.freeze({ days90: "90", days365: "365", never: "none" });
+
+/** The values the record edits, from a saved key or with the defaults of a new one. */
+export const valuesOf = (record) => ({
+  name: record?.name ?? "",
+  scopes: record?.scopes ?? [SCOPES.write, SCOPES.read],
+  expires_in_days: EXPIRY_DAYS.days365,
+});
+
+/** The values of a saved key as the backend takes them. */
+export const payloadOf = (values) => ({
+  name: values.name.trim(),
+  scopes: values.scopes,
+});
+
+// What creating sends besides the values the person typed.
+const CREATE_DEFAULTS = Object.freeze({ project_id: <%- json(slug) %> });
+
+/** What creating sends: the values, how long the key lasts and the organization it belongs to. */
+export const createPayloadOf = (values, { organizationId }) => ({
+  ...payloadOf(values),
+  ...(Number(values.expires_in_days) ? { expires_in_days: Number(values.expires_in_days) } : {}),
+  ...CREATE_DEFAULTS,
+  organization_id: organizationId,
+});
+
+/** A moment in milliseconds as a date of the person's language; `fallback` when there is none. */
+export const dateOf = (moment, { locale, fallback }) => (moment ? new Date(Number(moment)).toLocaleDateString(locale) : fallback);
+
+const ELAPSED_UNITS = [
+  ["year", 365 * 24 * 60 * 60 * 1000],
+  ["month", 30 * 24 * 60 * 60 * 1000],
+  ["day", 24 * 60 * 60 * 1000],
+  ["hour", 60 * 60 * 1000],
+  ["minute", 60 * 1000],
+];
+
+/** How long ago a moment in milliseconds was, in the person's language ("1h ago"); `fallback` when there is none. */
+export const agoOf = (moment, { locale, fallback = "—" }) => {
+  if (!moment) {
+    return fallback;
+  }
+
+  const elapsed = Date.now() - Number(moment);
+  const [unit, size] = ELAPSED_UNITS.find(([, ms]) => elapsed >= ms) || [];
+  if (!unit) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "second");
+  }
+
+  return new Intl.RelativeTimeFormat(locale, { style: "narrow" }).format(-Math.floor(elapsed / size), unit);
+};
+
+/** Where another system sends its requests. */
+export const integrationAddress = () => import.meta.env.VITE_APP_BACKEND_URL;
+
+/** The requests another system makes, as examples. Replace the route with one this backend opens to API keys. */
+export const connectionRequests = (key) => ({
+  call: `curl "${integrationAddress()}/YOUR_ROUTE" \\\n  -H "api-key: ${key}"`,
+});
+
+/** What a failed load says to the person: the server's message, never the transport's. */
+export const messageOf = (failure, fallback) =>
+  failure.response?.data?.message || (!failure.isAxiosError && failure.message) || fallback;

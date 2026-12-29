@@ -230,11 +230,18 @@ export function MyComponent({ prop1 }) {
 ### Records and lists
 
 Records and lists come from the kit of `@link-loom/react-sdk`, never from a hand-made modal, table or form. `add entity`
-writes them; read `src/components/pages/security/api-key/` to see how.
+writes them. The API keys screen (`src/components/pages/security/api-key/`) is the app's own, built the same way, with
+a status selector per row and a dialog that shows a new key's value once.
 
-- **List**: `ListSurface` (search, list or grid, pagination, the four states: loading, error with retry, empty, empty
-  because of the filters) with `useListState`, `useListSearch`, `useDataQuery`. Row actions come from `rowActionItems`
-  (quickview, edit, open-page, open-new-tab, copy-id, copy-link, delete).
+- **List**: `CollectionScreen` (the card with the title and the create button) around `DataCollection`: a table or
+  cards, search, one button with the filters, column chooser and density, a "..." column pinned on the right, numbered
+  pages, and the four states (loading, error with retry, empty, no matches). Titles stay put while loading; only the
+  data shows skeletons and every control is disabled.
+- **List state**: `useCollectionList` (`@hooks/useCollectionList.hook`) keeps search, filters, order and page in the
+  address and gives `DataCollection` its props. A filter is offered only when the backend applies it: `byDate` stays
+  `false` until it orders and filters by creation date.
+- **Row actions**: copying and opening in a new tab first, in a `Copy` group; then the actions; delete last. A click on
+  a row or a card opens the record. No checkboxes unless the screen has a bulk action.
 - **Record**: `EntityRecordDialog` over the list (`?id=`, `?new=1`, driven by `useEntityRoute`) and the same record on
   its own page. One `renderRecord` reads and edits: there is no separate preview and edit form.
 - **Creating is the record before it exists**: the same `EntityDetailShell`, with Create instead of Save.
@@ -249,7 +256,14 @@ writes them; read `src/components/pages/security/api-key/` to see how.
 - Never call `axios` or `fetch` from a component.
 
 ```javascript
-const query = useDataQuery(() => service.list({ search: list.values.text, ...list.pagination }), [list.key]);
+const { collectionProps, reload } = useCollectionList({
+  load: async ({ query, page, pageSize }) => ({
+    success: true,
+    result: await service.list({ search: query, page, pageSize }),
+  }),
+  searchPlaceholder: entityCopy.searchPlaceholder,
+  byDate: false,
+});
 ```
 
 ---
@@ -319,7 +333,7 @@ Read the index to see the available components before creating new ones.
 - Page: `assets/page.jsx`
 - Component written by hand: `assets/component.jsx`
 - Service: `assets/service.js`
-- A whole CRUD: `src/components/pages/security/api-key/` in this project, made by `add entity`.
+- A whole CRUD written by hand on the kit: `src/components/pages/security/api-key/` in this project.
 
 ---
 

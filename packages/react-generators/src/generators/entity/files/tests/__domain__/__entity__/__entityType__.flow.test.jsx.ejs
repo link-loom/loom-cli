@@ -58,21 +58,22 @@ describe("<%- text.plural %>: the whole way through", () => {
     fireEvent.click(screen.getByRole("button", { name: entityCopy.create }));
 
     // The new one opens in place of the form, and the list behind it already has it.
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("id=<%- entityType %>-1"));
+    // The table is slow to render under Jest: the waits and the whole test allow for it.
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("id=<%- entityType %>-1"), { timeout: 5000 });
     expect(await screen.findByDisplayValue(VALUES.<%- titleField.name %>)).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: en.common.close })[0]);
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), { timeout: 5000 });
     expect(await screen.findByText(VALUES.<%- titleField.name %>)).toBeInTheDocument();
 <%_ if (has.delete) { _%>
 
-    // A row of the table or a card of the grid: both reveal their options on hover.
-    const item = screen.getByText(VALUES.<%- titleField.name %>).closest(".stos-reveal-host");
-    fireEvent.click(within(item).getByRole("button", { name: en.common.options }));
+    // A row of the table or a card: both carry the same "..." menu.
+    const item = screen.getByText(VALUES.<%- titleField.name %>).closest('[role="row"], article');
+    fireEvent.click(within(item).getByTestId("MoreHorizIcon").closest("button"));
     fireEvent.click(await screen.findByRole("menuitem", { name: entityCopy.deleteConfirm.action }));
     fireEvent.click(await screen.findByRole("button", { name: entityCopy.deleteConfirm.action }));
 
     expect(await screen.findByText(entityCopy.emptyTitle)).toBeInTheDocument();
     expect(mockStore.records).toEqual([]);
 <%_ } _%>
-  });
+  }, 20000);
 });

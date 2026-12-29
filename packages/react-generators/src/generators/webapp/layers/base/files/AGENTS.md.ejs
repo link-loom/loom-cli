@@ -54,4 +54,8 @@ the record (over the list with `?id=` and on its own page), the service, the rou
 category, the copy and the tests, all from the kit of `@link-loom/react-sdk`. Choose the list (`--list
 standard|compact|cards`) and the row actions (`--actions quickview,open-new-tab,copy-link,delete`); pass the Spanish
 labels (`--singular-es`, `--plural-es`, `--gender-es`, `--field-labels-es`). The API keys under Advanced settings
-(`src/components/pages/security/api-key/`) were made the same way: read them as the reference.
+(`src/components/pages/security/api-key/`) are written by hand: their permissions and the "How to connect" example in
+`security-api-key.utils.js` are placeholders to replace with this product's own.
+
+Every list is `DataCollection` inside `CollectionScreen`, with its search, filters, order and page kept in the address
+by `useCollectionList`. Offer a filter or an order only when the backend applies it.

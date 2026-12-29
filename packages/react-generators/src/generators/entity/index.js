@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -33,14 +34,23 @@ const here = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const FILES_DIR = here('./files/');
 const COMMAND_CENTER_FILES_DIR = here('./files-command-center/');
 const SERVICE_FILES_DIR = here('../shared/service-files/');
+const BASE_LAYER_DIR = here('../webapp/layers/base/');
+
+// What every generated list is made with: a webapp created before these existed gets them with its next entity.
+const LIST_PIECES = Object.freeze([
+  'src/hooks/useCollectionList.hook.js',
+  'src/components/shared/collection-screen/CollectionScreen.component.jsx',
+  'tests/hooks/useCollectionList.test.jsx',
+  'tests/components/shared/collection-screen/CollectionScreen.test.jsx',
+]);
 
 /** The icons an entity can take: the shared catalog. */
 export const ENTITY_ICONS = ICON_CATALOG;
 
 const LIST_PRESETS = Object.freeze({
-  standard: { viewModes: ['list', 'grid'], defaultView: 'list', description: true },
-  compact: { viewModes: null, defaultView: 'list', description: false },
-  cards: { viewModes: ['grid', 'list'], defaultView: 'grid', description: true },
+  standard: { defaultView: 'list', description: true },
+  compact: { defaultView: 'list', description: false },
+  cards: { defaultView: 'grid', description: true },
 });
 
 const COMMAND_CENTER_LAYER = 'command-center';
@@ -207,6 +217,18 @@ const recordEntity = (tree, manifest, entry) => {
   tree.overwrite(FILES.manifest, stringifyJson({ ...manifest, entities: [...others, entry] }));
 };
 
+const addListPieces = (tree) => {
+  for (const file of LIST_PIECES.filter((piece) => !tree.exists(piece))) {
+    tree.create(file, fs.readFileSync(`${BASE_LAYER_DIR}files/${file}`, 'utf8'));
+  }
+
+  const dictionaries = JSON.parse(fs.readFileSync(`${BASE_LAYER_DIR}i18n.json`, 'utf8'));
+  addCopyTrees(
+    tree,
+    Object.fromEntries(Object.entries(dictionaries).map(([locale, { shared }]) => [locale, { shared }])),
+  );
+};
+
 /**
  * `add entity`: a CRUD of one entity, from the kit of @link-loom/react-sdk. Writes the list, the record (over the
  * list and as a page), the service, the routes and the tests, then registers the entity in the sidebar, Omnisearch,
@@ -298,6 +320,7 @@ export default async function entityGenerator(tree, options, context = {}) {
 
   renderInto(files, [FILES_DIR, SERVICE_FILES_DIR, ...(commandCenter ? [COMMAND_CENTER_FILES_DIR] : [])], data);
 
+  addListPieces(files);
   addCopy(files, { names, labels, fields, actions, catalogLabels, replace: replacing });
   addIcon(files, options.icon);
   if (navigation) {

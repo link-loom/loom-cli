@@ -26,9 +26,9 @@ describe("<%- Prefix %>ListComponent", () => {
 
     expect(await screen.findByText(RECORD.<%- titleField.name %>)).toBeInTheDocument();
 <%_ if (scoped) { _%>
-    expect(mockService.list).toHaveBeenCalledWith({ organizationId: "org-1", page: 1, pageSize: 25 });
+    expect(mockService.list).toHaveBeenCalledWith({ organizationId: "org-1", page: 1, pageSize: 10, showDeleted: false });
 <%_ } else { _%>
-    expect(mockService.list).toHaveBeenCalledWith({ search: "", page: 1, pageSize: 25 });
+    expect(mockService.list).toHaveBeenCalledWith({ search: undefined, page: 1, pageSize: 10, showDeleted: false });
 <%_ } _%>
   });
 

@@ -1,0 +1,32 @@
+import { SCOPES, agoOf, createPayloadOf, messageOf, valuesOf } from "@components/pages/security/api-key/security-api-key.utils";
+
+describe("API key utils", () => {
+  it("starts a new key with every permission and a year of life", () => {
+    expect(valuesOf()).toEqual({ name: "", scopes: [SCOPES.write, SCOPES.read], expires_in_days: "365" });
+  });
+
+  it("sends the expiry and the organization when creating", () => {
+    const values = { name: " SAP ", scopes: [SCOPES.read], expires_in_days: "90" };
+
+    expect(createPayloadOf(values, { organizationId: "org-1" })).toEqual({
+      name: "SAP",
+      scopes: [SCOPES.read],
+      expires_in_days: 90,
+      project_id: <%- json(slug) %>,
+      organization_id: "org-1",
+    });
+    expect(createPayloadOf({ ...values, expires_in_days: "none" }, { organizationId: "org-1" })).not.toHaveProperty(
+      "expires_in_days"
+    );
+  });
+
+  it("says how long ago in the person's language", () => {
+    expect(agoOf(null, { locale: "en" })).toBe("—");
+    expect(agoOf(Date.now() - 60 * 60 * 1000, { locale: "en" })).toBe("1h ago");
+  });
+
+  it("never shows the transport's message", () => {
+    expect(messageOf({ isAxiosError: true, message: "Network Error" }, "It failed")).toBe("It failed");
+    expect(messageOf(new Error("Not allowed"), "It failed")).toBe("Not allowed");
+  });
+});

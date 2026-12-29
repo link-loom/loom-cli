@@ -1,0 +1,20 @@
+import { useSommaticContextSource } from "@sommatic/react-sdk";
+
+export const PAGE_METADATA = {
+  path: "<%- basePath %>/security/api-keys",
+  description: "API keys of <%- name %>: open, create, rotate and revoke API keys.",
+};
+
+/** Tells the Command Center which page the person is on and what it offers. */
+export default function SecurityApiKeyListSommatic() {
+  useSommaticContextSource(
+    {
+      id: "page-context",
+      ...PAGE_METADATA,
+      getData: () => ({ type: "security-api-key-list" }),
+    },
+    []
+  );
+
+  return null;
+}

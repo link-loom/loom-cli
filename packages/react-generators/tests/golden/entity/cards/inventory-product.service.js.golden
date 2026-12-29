@@ -22,11 +22,11 @@ export default class InventoryProductService extends BaseApi {
   }
 
   /** One page of records, narrowed by `search` when there is one: `{ items, totalItems }`. */
-  async list({ search = "", page = 1, pageSize = 25 } = {}) {
+  async list({ search = "", page = 1, pageSize = 25, showDeleted = false } = {}) {
     const response = await this.getByParameters({
       queryselector: search ? "search" : "all",
       search,
-      exclude_status: "deleted",
+      exclude_status: showDeleted ? "" : "deleted",
       page,
       pageSize,
     });

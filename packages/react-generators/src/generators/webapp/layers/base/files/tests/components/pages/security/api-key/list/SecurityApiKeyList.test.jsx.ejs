@@ -1,0 +1,100 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+
+import appConfig from "@app-config";
+import en from "@i18n/en";
+import { renderWithProviders } from "@tests/support/render";
+import { RECORD, STATUSES, serviceMock } from "@tests/security/api-key/security-api-key.fixtures";
+import SecurityApiKeyListComponent from "@components/pages/security/api-key/list/SecurityApiKeyList.component";
+
+const mockService = serviceMock();
+jest.mock("@services/security/api-key/security-api-key.service", () => jest.fn(() => mockService));
+// The kit's PopUp does not render under Jest; an open one shows its children and a close control.
+jest.mock("@link-loom/react-sdk", () => ({
+  ...jest.requireActual("@link-loom/react-sdk"),
+  PopUp: ({ isOpen, setIsOpen, children }) =>
+    isOpen ? (
+      <div>
+        <button type="button" onClick={() => setIsOpen(false)}>
+          dismiss
+        </button>
+        {children}
+      </div>
+    ) : null,
+}));
+jest.mock("@veripass/react-sdk", () => ({
+  useAuth: () => ({ user: { memberships: { active: { organization_id: "org-1" } } } }),
+}));
+<% if (layers.commandCenter) { -%>
+jest.mock("@sommatic/react-sdk", () => ({ useSommaticContextSource: () => {} }));
+<% } -%>
+
+const LIST_ROUTE = `${appConfig.basePath}/security/api-keys`;
+const entityCopy = en.security.apiKey;
+const renderList = (route = LIST_ROUTE) => renderWithProviders(<SecurityApiKeyListComponent />, { route });
+const listed = { items: [RECORD], totalItems: 1 };
+const openStatusSelector = async () => fireEvent.click((await screen.findByTestId("RadioButtonCheckedIcon")).closest("button"));
+
+describe("SecurityApiKeyListComponent", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockService.statuses.mockResolvedValue(STATUSES);
+    mockService.list.mockResolvedValue(listed);
+  });
+
+  it("shows the organization's keys with their permissions in plain text", async () => {
+    renderList();
+
+    expect(await screen.findByText(RECORD.name)).toBeInTheDocument();
+    expect(screen.getByText(`${entityCopy.permissions.writeCode}, ${entityCopy.permissions.readCode}`)).toBeInTheDocument();
+    expect(screen.getByText(RECORD.key_hint)).toBeInTheDocument();
+    expect(mockService.list).toHaveBeenCalledWith({ organizationId: "org-1", page: 1, pageSize: 10, showDeleted: false });
+  });
+
+  it("deactivates a key from its status selector", async () => {
+    mockService.edit.mockResolvedValue(RECORD);
+    renderList();
+
+    await openStatusSelector();
+    fireEvent.click(await screen.findByRole("menuitem", { name: STATUSES.inactive.title }));
+
+    await waitFor(() => expect(mockService.edit).toHaveBeenCalledWith(RECORD.id, { status: STATUSES.inactive }));
+  });
+
+  it("asks before a key is deleted from its status selector", async () => {
+    renderList();
+
+    await openStatusSelector();
+    fireEvent.click(await screen.findByRole("menuitem", { name: STATUSES.deleted.title }));
+
+    expect(await screen.findByText(entityCopy.revokeConfirm.title)).toBeInTheDocument();
+    expect(mockService.edit).not.toHaveBeenCalled();
+  });
+
+  it("shows the deleted keys on demand, only to look them up", async () => {
+    mockService.list.mockResolvedValue({ items: [{ ...RECORD, status: STATUSES.deleted }], totalItems: 1 });
+    renderList(`${LIST_ROUTE}?deleted=true`);
+
+    await waitFor(() => expect(mockService.list).toHaveBeenCalledWith(expect.objectContaining({ showDeleted: true })));
+    fireEvent.click((await screen.findByTestId("MoreHorizIcon")).closest("button"));
+    expect(screen.getByRole("menuitem", { name: entityCopy.actions.copyId })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: entityCopy.actions.revoke })).not.toBeInTheDocument();
+  });
+
+  it("says how another system connects", async () => {
+    renderList();
+
+    fireEvent.click(await screen.findByRole("button", { name: entityCopy.howToConnect }));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("api-key: YOUR_API_KEY");
+  });
+
+  it("says what failed and tries again", async () => {
+    mockService.list.mockRejectedValueOnce(new Error("The backend is down")).mockResolvedValue({ items: [], totalItems: 0 });
+    renderList();
+
+    expect(await screen.findByText("The backend is down")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText(entityCopy.emptyTitle)).toBeInTheDocument();
+  });
+});

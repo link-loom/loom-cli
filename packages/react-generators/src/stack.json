@@ -3,7 +3,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@link-loom/cloud-sdk": "^1.1.2",
-    "@link-loom/react-sdk": "^1.1.79",
+    "@link-loom/react-sdk": "^1.1.82",
     "@link-loom/react-shell": "^0.1.0",
     "@mui/icons-material": "^6.5.0",
     "@mui/material": "^6.5.0",

@@ -1,0 +1,76 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+
+import appConfig from "@app-config";
+import en from "@i18n/en";
+import { renderWithProviders } from "@tests/support/render";
+import { RECORD, STATUSES, serviceMock } from "@tests/security/api-key/security-api-key.fixtures";
+import SecurityApiKeyListComponent from "@components/pages/security/api-key/list/SecurityApiKeyList.component";
+
+// The service over an in-memory store: what is created is listed and revoked like on the backend.
+const mockStore = { records: [] };
+const mockService = Object.assign(serviceMock(), {
+  list: jest.fn(async () => ({ items: [...mockStore.records], totalItems: mockStore.records.length })),
+  add: jest.fn(async (payload) => {
+    const created = { ...RECORD, name: payload.name };
+    mockStore.records.push(created);
+    return { ...created, key: "key_shown_once" };
+  }),
+  revoke: jest.fn(async (id) => {
+    mockStore.records = mockStore.records.filter((record) => record.id !== id);
+    return { id };
+  }),
+});
+jest.mock("@services/security/api-key/security-api-key.service", () => jest.fn(() => mockService));
+// The kit's PopUp does not render under Jest; an open one shows its children and a close control.
+jest.mock("@link-loom/react-sdk", () => ({
+  ...jest.requireActual("@link-loom/react-sdk"),
+  PopUp: ({ isOpen, setIsOpen, children }) =>
+    isOpen ? (
+      <div>
+        <button type="button" onClick={() => setIsOpen(false)}>
+          dismiss
+        </button>
+        {children}
+      </div>
+    ) : null,
+}));
+jest.mock("@veripass/react-sdk", () => ({
+  useAuth: () => ({ user: { memberships: { active: { organization_id: "org-1" } } } }),
+}));
+<% if (layers.commandCenter) { -%>
+jest.mock("@sommatic/react-sdk", () => ({ useSommaticContextSource: () => {} }));
+<% } -%>
+
+const entityCopy = en.security.apiKey;
+
+describe("API keys: the whole way through", () => {
+  beforeEach(() => {
+    mockStore.records = [];
+    mockService.statuses.mockResolvedValue(STATUSES);
+  });
+
+  it("creates one, shows its value once and revokes it", async () => {
+    renderWithProviders(<SecurityApiKeyListComponent />, {
+      route: `${appConfig.basePath}/security/api-keys`,
+    });
+    expect(await screen.findByText(entityCopy.emptyTitle)).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: entityCopy.new })[0]);
+    fireEvent.change(await screen.findByRole("textbox", { name: entityCopy.columns.name }), {
+      target: { value: "Oracle" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: entityCopy.create }));
+
+    expect(await screen.findByText("key_shown_once")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: entityCopy.secret.done }, { timeout: 5000 }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    const row = (await screen.findByText("Oracle")).closest('[role="row"]');
+    fireEvent.click(within(row).getByTestId("MoreHorizIcon").closest("button"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: entityCopy.actions.revoke }));
+    fireEvent.click(await screen.findByRole("button", { name: entityCopy.revokeConfirm.action }));
+
+    expect(await screen.findByText(entityCopy.emptyTitle)).toBeInTheDocument();
+    expect(mockStore.records).toEqual([]);
+  }, 20000);
+});
