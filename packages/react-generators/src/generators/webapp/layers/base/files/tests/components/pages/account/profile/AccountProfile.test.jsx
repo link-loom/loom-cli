@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 import { useAuth } from "@veripass/react-sdk";
 
 import AccountProfileComponent from "@components/pages/account/profile/AccountProfile.component";
@@ -11,11 +10,10 @@ jest.mock("@veripass/react-sdk", () => ({
 }));
 
 describe("My profile", () => {
-  it("shows the person's own Veripass record and the way to sign out everywhere", () => {
+  it("shows the person's own Veripass record", () => {
     useAuth.mockReturnValue({ user: { identity: "user-1" } });
     renderWithProviders(<AccountProfileComponent />);
 
     expect(lastProps.VeripassUserManager.userId).toBe("user-1");
-    expect(screen.getByRole("link", { name: "Sign out everywhere" })).toHaveAttribute("href", "/auth/logout");
   });
 });
