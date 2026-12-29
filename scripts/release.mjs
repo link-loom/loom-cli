@@ -2,8 +2,8 @@
 /**
  * Lockstep release: bumps the root and every workspace to the same version, aligns the internal
  * @link-loom/* dependencies and the CLI range generated projects get (each collection's stack.json), refreshes the
- * lockfile, commits "<version>", tags "v<version>" and pushes the tag. GitHub Actions publishes the packages from that
- * tag (see .github/workflows/publish.yml).
+ * lockfile, commits "<version>", tags "v<version>" and pushes the tag. Publishing to npm is done by hand afterwards:
+ * `npm publish --workspaces`.
  *
  *   node scripts/release.mjs [patch|minor|major|prerelease] [--no-push]
  *   node scripts/release.mjs tag      tags the current version on HEAD, without bumping or pushing
@@ -77,7 +77,7 @@ const assertClean = () => {
   }
 };
 
-// Tags what is already released in package.json (a version committed without its tag). Pushing it publishes.
+// Tags what is already released in package.json (a version committed without its tag). It publishes nothing.
 const tagCurrentVersion = () => {
   assertClean();
   const rootPackage = read(path.join(ROOT, 'package.json'));
@@ -89,7 +89,7 @@ const tagCurrentVersion = () => {
   }
 
   run('git', ['tag', '-a', tag, '-m', rootPackage.version]);
-  console.log(`Tagged ${tag}. \`git push origin ${tag}\` publishes it to npm.`);
+  console.log(`Tagged ${tag}. \`npm publish --workspaces\` publishes it to npm.`);
 };
 
 const main = () => {
