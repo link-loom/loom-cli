@@ -1,6 +1,6 @@
 {
   "name": "loom-cli-monorepo",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "private": true,
   "description": "Link Loom CLI and its generator collections",
   "type": "module",

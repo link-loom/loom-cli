@@ -1,6 +1,6 @@
 {
   "name": "@link-loom/astro-generators",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "Link Loom Astro generators: landing pages and their sections, pages, posts and solutions",
   "type": "module",
   "main": "./collection.json",
@@ -14,7 +14,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@link-loom/devkit": "3.0.2"
+    "@link-loom/devkit": "3.0.3"
   },
   "publishConfig": {
     "access": "public"

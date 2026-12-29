@@ -1,6 +1,6 @@
 {
   "name": "@link-loom/devkit",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "Engine for Link Loom generator collections: virtual tree, plans, atomic apply, templates and structural edits",
   "type": "module",
   "main": "./src/index.js",
